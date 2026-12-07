@@ -10,6 +10,9 @@ The aim: good feasible solutions sooner than SCIP alone or NVIDIA cuOpt alone, o
 
 ## What this means for SCIP and cuOpt users
 
+> **Superseded 2026-12-07:** later screens did not bear this out — a simple sub-MIP search on cuOpt's incumbents did as
+> well as I-TREA II on most hard instances; see the closing note in `vault/30-results/` and D-051.
+
 **Short answer: yes, there is a real chance of a large gain on hard instances, but not on every one.** On instances where a
 solver alone struggles to find good solutions in two minutes, running it inside I-TREA II found good solutions much sooner
 in our interim tests: about **half** the primal integral of SCIP alone and **a fifth less** than cuOpt alone on the same
