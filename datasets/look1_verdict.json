@@ -1,0 +1,236 @@
+{
+ "validity": {
+  "look": 1,
+  "instances": 27,
+  "runs": 162,
+  "skipped_twice_void": [],
+  "kept_failed": 0
+ },
+ "scip_side": {
+  "n": 11,
+  "n_excluded_both_p1": 0,
+  "mean_d": 0.7405144122228852,
+  "lo95": 0.5676643807556242,
+  "hi95": 0.8753589184482045,
+  "wilcoxon": {
+   "n": 11,
+   "n_nonzero": 11,
+   "w_plus": 66.0,
+   "p": 0.00048828125,
+   "method": "exact-enumeration"
+  },
+  "verdict": "supported",
+  "per_instance": [
+   {
+    "instance": "ca__2015-03-01_reserves_0",
+    "n_seeds": 2,
+    "p_arm": 0.044367,
+    "p_ctrl": 1.0,
+    "d": 0.955633
+   },
+   {
+    "instance": "ca__2015-03-01_reserves_1",
+    "n_seeds": 2,
+    "p_arm": 0.054623,
+    "p_ctrl": 1.0,
+    "d": 0.945377
+   },
+   {
+    "instance": "ca__2015-03-01_reserves_5",
+    "n_seeds": 2,
+    "p_arm": 0.063708,
+    "p_ctrl": 1.0,
+    "d": 0.936292
+   },
+   {
+    "instance": "ca__2015-06-01_reserves_3",
+    "n_seeds": 2,
+    "p_arm": 0.069905,
+    "p_ctrl": 1.0,
+    "d": 0.930095
+   },
+   {
+    "instance": "ca__Scenario400_reserves_5",
+    "n_seeds": 2,
+    "p_arm": 0.128766,
+    "p_ctrl": 1.0,
+    "d": 0.871234
+   },
+   {
+    "instance": "mad",
+    "n_seeds": 2,
+    "p_arm": 0.222438,
+    "p_ctrl": 0.721791,
+    "d": 0.691825
+   },
+   {
+    "instance": "neos-4300652-rahue",
+    "n_seeds": 2,
+    "p_arm": 0.110967,
+    "p_ctrl": 0.62986,
+    "d": 0.823822
+   },
+   {
+    "instance": "nursesched-medium-hint03",
+    "n_seeds": 2,
+    "p_arm": 0.895056,
+    "p_ctrl": 0.985974,
+    "d": 0.092212
+   },
+   {
+    "instance": "s100",
+    "n_seeds": 2,
+    "p_arm": 0.180247,
+    "p_ctrl": 1.0,
+    "d": 0.819753
+   },
+   {
+    "instance": "tbfp-network",
+    "n_seeds": 2,
+    "p_arm": 0.244595,
+    "p_ctrl": 0.903855,
+    "d": 0.729387
+   },
+   {
+    "instance": "thor50dday",
+    "n_seeds": 2,
+    "p_arm": 0.359952,
+    "p_ctrl": 0.553797,
+    "d": 0.350029
+   }
+  ]
+ },
+ "cuopt_side": {
+  "n": 3,
+  "n_excluded_both_p1": 0,
+  "mean_d": 0.29892910867689243,
+  "lo95": -0.10049921734867068,
+  "hi95": 0.642878246995833,
+  "wilcoxon": {
+   "n": 3,
+   "n_nonzero": 3,
+   "w_plus": 5.0,
+   "p": 0.25,
+   "method": "exact-enumeration"
+  },
+  "verdict": "inconclusive",
+  "per_instance": [
+   {
+    "instance": "mad",
+    "n_seeds": 2,
+    "p_arm": 0.222438,
+    "p_ctrl": 0.622863,
+    "d": 0.642878
+   },
+   {
+    "instance": "nursesched-medium-hint03",
+    "n_seeds": 2,
+    "p_arm": 0.895056,
+    "p_ctrl": 0.805104,
+    "d": -0.100499
+   },
+   {
+    "instance": "thor50dday",
+    "n_seeds": 2,
+    "p_arm": 0.359952,
+    "p_ctrl": 0.557554,
+    "d": 0.354408
+   }
+  ],
+  "label": "descriptive (D-039 \u00a7 2: too few P-testable W_cuOpt for the exact test to reject)"
+ },
+ "guard": {
+  "A0": {
+   "n": 23,
+   "mean_d": 0.6338391660160834,
+   "ok": true,
+   "all_instances": {
+    "n": 25,
+    "mean_d": 0.6168618960591205
+   }
+  },
+  "A6F": {
+   "n": 23,
+   "mean_d": 0.22361649507763864,
+   "ok": true,
+   "all_instances": {
+    "n": 26,
+    "mean_d": 0.1589808732650737
+   }
+  }
+ },
+ "joint": "not supported (declared unreachable in advance, D-038)",
+ "scip_component_claim": "supported",
+ "enlarge_to_look2": true,
+ "not_p_testable_weak": [
+  {
+   "instance": "academictimetablesmall",
+   "t_first_A9": 1.3816178235283587,
+   "t_first_A6F": 1.2885052009660285,
+   "t_first_A0": 300.0
+  },
+  {
+   "instance": "irish-electricity",
+   "t_first_A9": 20.204769389965804,
+   "t_first_A6F": 5.947813717997633,
+   "t_first_A0": 300.0
+  },
+  {
+   "instance": "neos-5049753-cuanza",
+   "t_first_A9": 237.87747358100023,
+   "t_first_A6F": 108.65916623210069,
+   "t_first_A0": 300.0
+  },
+  {
+   "instance": "rail02",
+   "t_first_A9": 300.0,
+   "t_first_A6F": 145.5611782685155,
+   "t_first_A0": 300.0
+  }
+ ],
+ "sensitivities": {
+  "scip_without_pglib": {
+   "n": 6,
+   "n_excluded_both_p1": 0,
+   "mean_d": 0.5845046404676548,
+   "lo95": 0.34757305957654916,
+   "hi95": 0.7791448710552257,
+   "wilcoxon": {
+    "n": 6,
+    "n_nonzero": 6,
+    "w_plus": 21.0,
+    "p": 0.015625,
+    "method": "exact-enumeration"
+   },
+   "verdict": "supported"
+  },
+  "scip_without_dev_mates": {
+   "n": 10,
+   "n_excluded_both_p1": 0,
+   "mean_d": 0.7274424996441771,
+   "lo95": 0.5416573763423937,
+   "hi95": 0.8777915622471072,
+   "wilcoxon": {
+    "n": 10,
+    "n_nonzero": 10,
+    "w_plus": 55.0,
+    "p": 0.0009765625,
+    "method": "exact-enumeration"
+   },
+   "verdict": "supported"
+  }
+ },
+ "rules": {
+  "eps_floor": 0.2,
+  "alpha_one_sided": 0.025,
+  "guard": -0.05,
+  "boot": {
+   "n": 10000,
+   "seed": 20261005
+  }
+ },
+ "inputs": {
+  "pool_sha256": "d6268dfe9e82cb1377b1d417eb9ba2ec2ee87e7f90782a81ddfd3c3b505dd6dc",
+  "reference_sha256": "d128af2ed812bb99c54baab4894cd3174b3ed11b0f8662e29a662b4aa76bd313"
+ }
+}

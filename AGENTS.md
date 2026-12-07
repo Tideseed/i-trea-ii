@@ -7,6 +7,8 @@
   (public); its website, built from `docs/`, is https://tideseed.github.io/i-trea-ii/.
 - **Code and paths.** The code is the Python package `itrea` under `src/`; paths are relative to the repository root.
 
+**THE AIM (Berk, 2026-11-25; D-043): show that "I-TREA II helps cuOpt tackle the hardest problems better" — not "I-TREA II is better".** The control that counts is cuOpt alone (same footprint, and whole machine) on instances where cuOpt alone struggles; wins over SCIP alone are not good news. Screen small, reject early.
+
 **This file holds every rule for agents working in the repository** (`CLAUDE.md` points here). Read "At a glance" and
 "Read first" before anything else. Detail and history moved out of this file are in
 `vault/00-index/Agent companion — detail and history.md` (called "the detail note" below).
@@ -16,15 +18,19 @@ and the C1 go · Commands · Setting · The question, the aim, the v1 targets ·
 tools, configurations, job writers) · Rules for new experiments · Writing rules · Where things are · Changelog
 (pointer).
 
-## At a glance (2026-10-16, 13:1x)
+## At a glance (2026-11-17)
+
+**Stopped 2026-12-07** — the search line stopped (Berk): the aim (D-043) is not shown reliably; no new runs, seeds or re-reads.
+What helped a stalled cuOpt was a sub-MIP relay; the EA's own share holds on one instance (nag). Development results only. See [[D-051 Search line stops — checkpoint 2026-12-07|D-051]] and the [[2026-12-07 Closing note — what helped a stalled cuOpt and what did not|closing note]].
+The 'Next' and 'Running now' lines below are superseded.
 
 | | |
 |---|---|
-| **Phase** | development (phase 1) **closed** Fri 2026-10-16 13:1x at checkpoint C1, on Berk's go (D-033). No confirmatory run yet. |
+| **Phase** | **confirmatory (part A) since the tag `prereg-v2` (2026-11-17)**: D-036 + D-037 + D-038 binding; pool `pool-v1` frozen 2026-11-15 (`datasets/hard_pool.csv`: 32 test + 16 tuning, W_SCIP 18, W_cuOpt 5 → the joint pass is unreachable, the SCIP-side claim is the readable result; look 1 = run order 1–27). Development closed at C1 (D-033). |
 | **Frozen method** | arm **A9** (SCIP ↔ EA ← cuOpt) on **`configs/frozen-v2.yaml`** = a byte copy of `configs/itrea2-dev-rc-3way-ysync-ld0.yaml` (lp_decode + yield; EA hash `835c7c5a249c`, A9 run hash under ext `f345de0ab936`). Byte-identical until the prereg-v2 tag (D-021 R33). |
 | **Interim result** — development, descriptive, 4 seeds (D-031) | A9 against cuOpt alone on the same footprint: mean P(120) 0.690 → 0.550 (−20 %) on the fixed 11; **HINT 0.798** (needs ≤ 0.95), **GUARD +0.045** (needs ≥ −0.05); 136 runs VALID. Harm flags beside: glass4 (drift, D-032), comp21-2idx (edge). |
-| **Running now** | nothing. D-031's pool ended 12:55; both LLM servers restored and verified 13:06. |
-| **Next** | the interim report (`paper/`), the checkpoint, the issues. Before prereg-v2: #36, #32's test-set size, the tag. v1: end of November 2026 on cuOpt 26.10. |
+| **Running now** | 2026-11-17: Fable 5.2 pre-run review of the part-A run path; then look 1 (`jobs/pa-look1.jsonl` 108 GPU runs {A9, A6F} × seeds 1000/1001; `jobs/pa-look1-a0.jsonl` 54 A0) in daytime windows, `~/venvs/itrea-cuopt2610`. |
+| **Next** (2026-11-17) | look 1 runs → the reading code (D-036 § 3 rule, ε = 0.2 floor, D-037 checker) reviewed before it reads → look 1 verdicts; look 2 only by D-036's enlargement rule; part B stage 1 (D-024); v1 report by 2026-11-30. |
 
 **Never write**, in any file, that I-TREA II "beats", "improves on" or "matches" anything until the corresponding
 experiment note in `vault/30-results/` says so with its numbers. Every hypothesis and target in this file is
@@ -85,6 +91,12 @@ defined in "Terms" right after this block.
   decision records D-NNN and a result note per experiment, failures included, stay public. Operational notes (box
   windows, leases, server stops, coordination, checkpoints, the incident log) go to the private repository
   `Tideseed/i-trea-ii-ops`. Skills `itrea-journal`, `itrea-result-note`.
+- **Work in the private repository; the public one is updated in bulk** (Berk 2026-10-30: "since the I-TREA repo is now
+  public, do your work in a private fork and we will bulk update after we finish our work and clear the repo from
+  unintended identified information leaks"). Commit and push to `origin` = `Tideseed/i-trea-ii-private`. The remote
+  `public` (`Tideseed/i-trea-ii`) has its push URL disabled. The public repository is fast-forwarded only after a
+  leak audit of the whole diff (names of people other than the author, customers, other projects, hosts, sessions,
+  paths with user names, credentials) and Berk's go.
 
 **Writing and publication**
 - Plain, precise English, no hype; never claim "first" or "novel".
@@ -117,7 +129,7 @@ defined in "Terms" right after this block.
 | **harm leg** | per instance, the new A9 against 10-13's `A9@r13x`; band_i = max(0.05, the seed spread of A9@r13x or of A6F@r13x), so each instance's threshold is fixed by 10-13's runs | D-025 amendment 3, D-030 |
 | **the 17** / **fixed 11** | the 17 development instances (development set 9 + class probe 8) / the 11 cuOpt-weak ones among them that D-022's hint reads | D-010, D-014, D-022 |
 | **W_B** (weak set) | the instances where solver B alone has P ≥ 0.5 on screening / reference seeds never used for the evaluation | D-013 |
-| **H_cu / W_SCIP** | D-021's external sets: GAMS's cuOpt-GB10 26.08 `pt_gams` ≥ 0.1 or no solution / our screening's P(300) ≥ 0.5 | D-021 R3 |
+| **H_cu / W_SCIP** | D-021's external sets: GAMS's cuOpt `pt_gams` ≥ 0.1 or no solution / our screening's P(300) ≥ 0.5. Since 2026-11-03 H_cu reads GAMS's October 2026 archive (cuOpt 26.10 on a GB10 machine): 33, **31 decision instances**. Until then it read cuOpt-GB10 26.08 (75, 64 decision), now kept as `H_cu_2608` and in `datasets/mipfeas_strata_2608.csv` | D-021 R3, D-035 |
 | **lp_decode** | `repair.continuous: lp_decode`: a HiGHS worker fixes the integers of a few candidates and solves the LP over the continuous variables | D-017, D-026 |
 | **yield** | `host.cuda_sched: yield`: the EA's CUDA context yields the core instead of spinning | D-029 |
 
@@ -192,7 +204,7 @@ are named in `SERVING_UNITS` (`src/itrea/experiments/gates.py`); this sets `$U1`
 | 2. schedule the restore | `tools/serving-window.sh schedule 'YYYY-MM-DD HH:MM:00'` (before `stop`) |
 | 3. stop the servers | `ITREA_HOLD_UNTIL=<ISO time ≥ the lease end> tools/serving-window.sh stop` — always set it: the script's default is the next 07:45 (a night-window default), so a daytime window would hold the servers too long |
 | 4. opening gate | `tools/r26-gate.sh --deadline HH:MM` (restore if it does not open) |
-| 5. run a job file | `.venv/bin/python -m itrea.experiments.pool jobs/<file>.jsonl --layout pair --deadline HH:MM` (= `itrea pool`) |
+| 5. run a job file | `.venv/bin/python -m itrea.experiments.pool jobs/<file>.jsonl --layout pair --deadline HH:MM` (= `itrea pool`); a job file whose jobs carry `cuopt: "26.10"` (D-034) runs with `~/venvs/itrea-cuopt2610/bin/python` — the preflight refuses any other cuOpt, and phase-1 job files only run on 26.08 |
 | 6. restore | `tools/serving-window.sh restore` (starts both units, waits for health, resumes the canaries, releases the lease if ours), then `systemctl --user stop itrea-restore-serving.timer`; verify `is-active` **and** `is-enabled` |
 | stop a pool before its next block | `touch logs/pool.stop` (kill the chain by its PID first if you only pause) |
 | Redis container | `itrea exchange up\|down\|status\|flush RUN_ID` |
@@ -229,7 +241,7 @@ are named in `SERVING_UNITS` (`src/itrea/experiments/gates.py`); this sets `$U1`
 
 | task | command |
 |---|---|
-| the external sets (from the screening's run table) | `python tools/derive_mipfeas_strata.py --runs datasets/runs.parquet [--check]` |
+| the external sets (from the screening's run table; D-035: GAMS's October archive, September's beside) | `python tools/derive_mipfeas_strata.py --runs datasets/runs.parquet [--check]` (`--check` must print sha256 `04b421521d12…` "is identical") |
 | M0 replay | `python tools/m0_replay.py --runs … --inc … --root . [--plan]` (under a `MemoryMax` scope) |
 | the v1 analysis | `itrea itx-report [--cuopt 26.10] [--frozen configs/frozen-v2.yaml] [--bca]` (`--m6` for M6) |
 | GAMS traces of our runs | `itrea gams-trc --out DIR` |
@@ -344,6 +356,12 @@ GAMS's own function on all 3,495 of its traces) is narrowed by D-021, whose [Ber
   optimum; the sets fixed in `datasets/mipfeas_strata.csv` (sha256 `c0221d429f33…` after the same day's review fixes —
   R33's `exposed` column, GAMS's values read round trip; every set and D-021 count unchanged); the v1 job writers,
   `itrea itx-report`, `itrea gams-trc` and M0 (replay: `pt_gams` unchanged; A9's memory plan: no instance refused).
+- **Sets on cuOpt 26.10 (D-035, 2026-11-03; Berk: "Keep the rule, n = 31").** `datasets/mipfeas_strata.csv` is
+  rewritten from GAMS's October 2026 archive with D-021's rules unchanged: sha256 `04b421521d12…`
+  (`04b421521d12966054961216c2cf4eaa567e3216209c85ac335c576ced08dab8`; prereg-v2 hashes this one). H_cu 33, 31
+  decision instances (64 on 26.08); H_cu at P ≥ 0.5: 5; the panel 15 = `p05` 5 (all there are) + `p01` 10; T1 31, T2 80,
+  T3 119; W-only 40; E 147 unseen, 144 decision. The 26.08 values are in the columns `p_cuopt_2608` / `H_cu_2608` and in
+  `datasets/mipfeas_strata_2608.csv` (sha256 `c0221d429f33…`, unchanged), from which the A0 job files were written.
 - **Review fixes** (12 findings, D-021's addendum): the minimum read on R31's stratified estimates while T3 is
   incomplete; "incomplete (n of N)" readings; every decision also without R33's exposed instances; external A9 jobs
   only on `configs/frozen-v2.yaml` registered with prereg-v2; A0's run ids on its SCIP-side harness only; R12's trigger
@@ -353,9 +371,13 @@ GAMS's own function on all 3,495 of its traces) is narrowed by D-021, whose [Ber
 ### Staged testing (D-024, Berk 2026-10-13)
 - Performance runs first; targeted runs where a change can act; wider only after a hint whose threshold is fixed before
   the runs (futility-only: a hint gates widening, never declares success).
-- **v1's staging** (accepted by Berk): stage 1 = the 20-instance panel plus the 5 H_cu-unseen instances where cuOpt finds
+- **v1's staging** (accepted by Berk): stage 1 = the repeatability panel plus the H_cu-unseen instances where cuOpt finds
   no solution, × {A9, A6F}, hint = ratio of means ≤ 0.95; the guard-only stage runs whatever the hint says; A0 only on
-  the 81 instances a decision reads (only the 25 stage-1 instances if there is no hint, D-024 (f)).
+  the instances a decision reads, H_cu ∪ W_SCIP unseen (only the stage-1 instances if there is no hint, D-024 (f)).
+  On D-035's sets: stage 1 = the 15-instance panel (it holds the one no-solution instance, supportcase19); A0 on 71.
+  On the 26.08 sets: 20 + 5 = 25 and 81 — the committed A0 files `jobs/itx-a0.jsonl` (230 lines, written from the 26.08 table) and `itx-a0-81.jsonl` (its 81-line
+  subset, which ran 2026-10-13/14: 80 completed, 1 failed; the other 149 lines of `itx-a0.jsonl` have not run).
+  The one new instance, `map16715-04`, had no A0 run until 2026-11-12: it ran (`jobs/itx-a0-map16715-04.jsonl`, seed 2000, 600 s; SCIP reached the reference -111 at 309.8 s, `ref_reached` stop). Its checked row enters runs.parquet at the next `itrea build-runs`.
 
 ### Milestones (GitHub)
 - **C1 checkpoint (2026-10-23)** — the milestone keeps this old name; the date moved to Sat 2026-10-17 (D-019 addendum
@@ -489,7 +511,7 @@ Rows marked "detail § 4" have their full note in the detail note.
 | `src/itrea/analysis/prereg.py` | the pre-registered analysis of D-002 v3 from `runs.parquet` (`itrea prereg`) | built |
 | `src/itrea/analysis/reproduce.py` | re-derive `datasets/` and `paper/generated/` and compare (`itrea reproduce`) | built |
 | `src/itrea/analysis/commit_map.py` | old -> new commit hashes after the 2026-10-17 history rewrite (`COMMIT_MAP.tsv`; full or >= 7-hex old SHA, anything else unchanged, no map means no change; an all-zero target is an error); used by build_runs (`git_rev`, `prereg_tag`) and prereg (`_git_descends`). `--from-filter-repo` builds the map (a pruned commit maps to its nearest kept ancestor), `--check-traces` is the post-rewrite acceptance gate — `vault/00-index/History rewrite 2026-10-17.md` | built |
-| `src/itrea/analysis/mipfeas.py` | D-020's MIPfeas calibration (`itrea mipfeas-report`): A6m against GAMS's published cuOpt 26.08 GB10 row, verdict PASS / FAIL / INCOMPLETE; `--arm A6F` = D-021's M4 with the late-clock check, reading INSIDE / OUTSIDE / CLOCK-FAIL — detail § 4 | built |
+| `src/itrea/analysis/mipfeas.py` | D-020's MIPfeas calibration (`itrea mipfeas-report`): A6m against GAMS's published cuOpt 26.08 GB10 row, verdict PASS / FAIL / INCOMPLETE; `--arm A6F` = D-021's M4 with the late-clock check, reading INSIDE / OUTSIDE / CLOCK-FAIL — detail § 4. `GAMS_DIR` = September's archive (D-020, M4); `GAMS_DIR_2610` = October's (D-035: the strata, R36's rows) | built |
 | `src/itrea/analysis/backoff.py` | D-018's stage-0 calibration rules and stage-1 criteria, and D-023's stage 1y (`itrea backoff-report --stage 0\|1\|1y`) — detail § 4 | built |
 | `src/itrea/analysis/c1_devtests.py` | what the D-025 / D-026 reports share: the selection by set (reused `#<set>` ids, attempts), each run's `run.json` / `ea.summary.json`, the common validity legs (complete, harness, config = the job's run id, compile, block), the one-sided seed-mean band and the ratio of means | built |
 
@@ -500,7 +522,7 @@ Rows marked "detail § 4" have their full note in the detail note.
 | `tools/serving-window.sh` | stop / restore the two local LLM servers for a window (`schedule`, `stop`, `restore`) | core |
 | `tools/r26-gate.sh` | D-021 R26's opening gate for a chain (`tools/r26-gate.sh [--deadline HH:MM] [--idle-s 180] [--limit-c 50]`): exit 0 open, 1 at the deadline; a stopgap until the pool enforces it (#38) — detail § 4 | built |
 | `tools/screening-night.sh` | the screening chain: stage 1 → `build_runs` → stage 2 under one deadline (D-002 v3.1 §1.2) | built |
-| `tools/derive_mipfeas_strata.py` | D-021's sets → `datasets/mipfeas_strata.csv` (counts beside D-021's, sha256; `--check` re-derives) | built |
+| `tools/derive_mipfeas_strata.py` | D-021's sets on D-035's source → `datasets/mipfeas_strata.csv` (counts beside D-035's and D-021's, what D-035 prints beside — no solution, the 26.08 overlap, September's SCIP class of the two GAMS-classed rows, the SCIP lab's overlap —, sha256; `--check` re-derives) | built |
 | `tools/m0_replay.py` | D-021 M0: R12 replayed offline on recorded runs and GAMS's 3,495 traces, hours saved, A9's shape-only memory plan over the 233 | built |
 | `tools/bench_ls.py` | local-search throughput, GPU vs CPU reference (`itrea bench-ls`) | built |
 | `tools/bsync_check.py` | R1's mechanism check before its window (GPU: only inside a lease): host CPU of a kernel-launch loop per CUDA scheduling mode, alone and beside a busy process; run by `tests/test_cuda_sched.py`; figures in `traces/bench/bsync/` — detail § 4 | built |
@@ -567,7 +589,7 @@ Full record of every writer and option: detail § 6.
 | `itx-r13f` | D-022's follow-up at seeds 2–3 | D-022 |
 | `backoff2 --harness ext\|r13-off [--instances amended\|stage1\|a,b]` | default the 11 of its 2026-10-13 amendment = 66 runs, `jobs/backoff2.jsonl`; `stage1` = D-018's 14 | D-023 |
 | `itx-v1 --tier T1..T5 [--cuopt 26.10] --out F` | the v1 tiers from `datasets/mipfeas_strata.csv`; A9 on `configs/frozen-v2.yaml` (written 2026-10-16, D-033); the tiers' job files are not written before 26.10 | D-021 phase 2 |
-| `itx-a0 [--select all\|d024\|stage1]` | `jobs/itx-a0.jsonl` = all 230; `itx-a0-81.jsonl` = D-024 (f)'s 81 (the 25 v1 stage-1 instances at priority 0, the other 56 at 1); `stage1` = the 25 | D-024 (f) |
+| `itx-a0 [--select all\|d024\|stage1] [--instances a,b] [--out F] [--force]` | `jobs/itx-a0.jsonl` = all 230; `itx-a0-81.jsonl` = D-024 (f)'s 81 (the 25 v1 stage-1 instances at priority 0, the other 56 at 1); `stage1` = the 25. Those files are the 26.08 selection (`--strata datasets/mipfeas_strata_2608.csv`) and were run. On D-035's default strata the same selections are 230 / 71 / 15. The writer refuses to overwrite an existing file under `jobs/` without `--force`; `--instances` keeps only the named instances (same run ids), e.g. `--select d024 --instances map16715-04 --out jobs/<new>.jsonl` | D-024 (f), D-035 |
 | `itx-m6`, `itx-m6a` | `jobs/itx-m6.jsonl`, `jobs/itx-m6a.jsonl` | D-021 |
 | `r1-bsync --control r13x\|boY [--variant bsync\|bnice\|ysync] [--set S]` | 20 runs, set `r1-<variant>`, `jobs/r1-<variant>.jsonl` | D-025 |
 | `r2-ld --base bsync\|boY-bsync --nice 10\|0 \| --ea-cpu X` or `--base r13x\|boY` | 28 runs, set `r2-ld`, `jobs/r2-ld.jsonl`, labels `A9@r2ld` / `A9@r2ctl` | D-026 |
@@ -584,7 +606,7 @@ Full record of every writer and option: detail § 6.
 
 | path | what | status |
 |---|---|---|
-| `datasets/` | derived tables; `dev_set.csv` and `classprobe_set.csv` are the two lists excluded from the test set; `mipfeas_strata.csv` = D-021's fixed external sets (hashed in prereg-v2); `runs.parquet` / `incumbents_checked.parquet` are rebuilt by `itrea build-runs` and not committed yet; `hardness_from_optopt.csv` is background only | — |
+| `datasets/` | derived tables; `dev_set.csv` and `classprobe_set.csv` are the two lists excluded from the test set; `mipfeas_strata.csv` = D-021's fixed external sets on D-035's October source (hashed in prereg-v2); `mipfeas_strata_2608.csv` = the same on 26.08, kept; `runs.parquet` / `incumbents_checked.parquet` are rebuilt by `itrea build-runs` and not committed yet; `hardness_from_optopt.csv` is background only | — |
 | `jobs/`, `traces/` | job files; raw traces (not committed) and resource records (committed) | — |
 | `paper/` | LaTeX skeleton (`main.tex`, `sections/`), `refs.bib` (legally readable works only) | skeleton |
 | `vault/` | the research vault (Obsidian): journal (research developments only), design, decisions D-NNN, results, literature, upstream drafts, reviews. Checkpoints and the incident log are in the private operations repository | — |
@@ -609,7 +631,8 @@ control. Skills: `itrea-window`, `itrea-new-experiment`.
   that D-009 asked for his yes for each night).
   - Long run sets (v1's MIPfeas runs, ≈ 78 h) are split into daytime windows.
   - The runner honours the host fan governor's rest flag (D-009): no new run starts while it exists.
-- **Serving window.** Confirmatory runs need both local LLM servers stopped (vLLM on :8094, llama.cpp on :8092; units
+- **Serving window.** (Since 2026-11-02 one server, `flashnext-tf` on :8096, replaced the two below; it is the only unit
+  `SERVING_UNITS` and `tools/serving-window.sh` name. Starting a retired unit stops it, via `Conflicts=`.) Confirmatory runs need both local LLM servers stopped (vLLM on :8094, llama.cpp on :8092; units
   in `gates.SERVING_UNITS`; Berk's yes, 2026-10-05). Development windows stop both too whenever the memory gate needs
   it — A9 (two CUDA processes) needs ≈ 73 GB.
   - Stop and restore only with `tools/serving-window.sh stop|restore`, and schedule the restore on a timer before starting.
@@ -827,11 +850,11 @@ His rules, 2026-10-06 / 10-08 / 10-11:
 | design reviews and consults | `vault/80-reviews/` |
 | job files | `jobs/<set>.jsonl` |
 | raw traces (not committed) | `traces/raw/<set>/`; voided runs in `traces/raw/<set>/void/` with `void.jsonl` |
-| resource records (committed) | `traces/resources/` |
+| resource records | `traces/resources/` (the 58 up to 2026-10-16 are committed; `pool-*.json` is gitignored since 2026-11-12, newer ones name the host) |
 | benchmark figures | `traces/bench/` (e.g. `traces/bench/bsync/`) |
 | run table | `datasets/runs.parquet`, `datasets/incumbents_checked.parquet` (rebuilt by `itrea build-runs`; not committed: `.gitignore` lists `datasets/*.parquet`) |
-| instance lists and sets | `datasets/dev_set.csv`, `datasets/classprobe_set.csv`, `datasets/mipfeas_strata.csv` |
-| instances | `data/` (MIPLIB 2017 benchmark, PGLib-UC, ML4CO); `data/miplib/benchmark-v2.test`; GAMS's archive `data/mipfeas/gams-2026-09-16/` |
+| instance lists and sets | `datasets/dev_set.csv`, `datasets/classprobe_set.csv`, `datasets/mipfeas_strata.csv` (D-035), `datasets/mipfeas_strata_2608.csv` (26.08, kept) |
+| instances | `data/` (MIPLIB 2017 benchmark, PGLib-UC, ML4CO); `data/miplib/benchmark-v2.test`; GAMS's archives `data/mipfeas/gams-2026-09-16/` (September) and `data/mipfeas/gams-2026-10-30/` (October, D-035) |
 | pool logs and status | `logs/<job file>-<MMDD>.log` (from chains, e.g. `logs/d031-1016.log`; the pool's own default `logs/pool-<date>.log`), `logs/pool-status.json`, stop file `logs/pool.stop` |
 | window chains | `logs/chain-*.sh` and their `.out` |
 | saved readings | `logs/d030-reading.json`, `logs/d031-reading.json` |

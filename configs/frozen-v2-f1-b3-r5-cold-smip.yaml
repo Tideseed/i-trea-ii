@@ -1,0 +1,37 @@
+# D-048 phase B: baseline (cold fix) + repair.submip on (1 worker, T 20 s, share 0.1); was step-0 fix: R5 baseline + repair.lp_decode_cold escalate; was R5: baseline (r1b + cap 4096 + r3a) + repair.ls_mem_frac 0.5; was R3a: baseline (r1b + row_scan_cap 4096) + seeding.shortfall_backoff true; was: r1b+r2 (row_scan_cap 4096) on the R1b baseline; was: r1b (R1 + seeding.lp_time_limit 10; ONE change vs R1) (2026-12-03): frozen-v2-f1 + ONE change:  lp_decode_gate: none
+# I-TREA II -- the C1 re-read's second frozen-v2 candidate (vault 50-decisions/D-030 …): `ysync-ld0` = R2's adopted
+# `ld0` (D-026, ADOPT 2026-10-15: the LP decode inside A9, gated after the EA's HiGHS LP worker, at nice 0) plus R1's
+# fallback (b) `ysync` (D-025 / D-029: CU_CTX_SCHED_YIELD, `host.cuda_sched: yield`), the two never run together.
+#
+# Base = configs/itrea2-dev-rc-3way-ld0.yaml verbatim (A9's and A3x's development default since D-026, a05af2c732dc),
+# plus that one change (`host.cuda_sched: yield`, as in -3way-ysync.yaml); `exchange.from_cuopt` is added by the runner
+# for A9. It runs only if D-029 adopts ysync AND Berk approves the combination (D-030), as A9@c1r in set
+# `c1r-ysync-ld0` (`itrea make-jobs c1r-rerun --a9 ysync-ld0`), and only after the GPU checks D-030 names (the cold-cache
+# test in A9's layout). Development only (D-010).
+name: itrea2-dev-rc-3way-ysync-ld0
+strategy:
+  enabled: true
+seeding:
+  shortfall_backoff: true
+  lp_time_limit: 10.0
+  lp_source: highs_async
+lp_stream:
+  enabled: true
+repair:
+  submip: "on"
+  lp_decode_cold: escalate
+  ls_mem_frac: 0.5
+  row_scan_cap: 4096
+  max_steps: 20000
+  stall_steps: 1000
+  continuous: lp_decode
+  lp_decode_gate: none
+  lp_decode_nice: 0
+repair_clock:
+  enabled: true
+  mode: active
+host:
+  cuda_sched: yield
+ranks:
+  elite_basis: population
+  rank1_twins: keep

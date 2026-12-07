@@ -1,5 +1,7 @@
 # Draft — NVIDIA/cuopt follow-ups to #2073 (not posted; waits for Berk's yes, per post)
 
+> 2026-12-07: part (b) superseded by NVIDIA/cuopt#2400 (filed); part (a) never posted.
+
 ## (a) Comment on #2073 (closed)
 > Thanks @akifcorduk — verified on the nightly `26.10.0a294.post261013051018` (aarch64, GB10). With a
 > SetSolutionCallback registered, Papilo presolve now stays on, and solutions we inject in the original variable order are

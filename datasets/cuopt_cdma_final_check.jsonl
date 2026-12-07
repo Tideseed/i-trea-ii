@@ -1,0 +1,2 @@
+{"variant": "default", "status": 8, "final_obj": -1.2423139626666654e+16, "final_ok": false, "final_reason": "row", "final_viol_rows": 2, "n_incumbents": 8, "n_failed": 5, "best_ok": -1743559999999992.0}
+{"variant": "presolve0_int1e-9", "status": 8, "final_obj": -555639999999982.94, "final_ok": true, "final_reason": "", "final_viol_rows": 0, "n_incumbents": 2, "n_failed": 0, "best_ok": -555639999999983.0}

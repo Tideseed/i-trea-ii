@@ -103,7 +103,7 @@ def descends_from(pid: int, roots: set[int], proc: str = "/proc", max_depth: int
     return False
 
 
-SERVING_CGROUPS = ("ornith-vllm.service", "llama-qwen38.service")   # the host's local model servers
+SERVING_CGROUPS = ("flashnext-tf.service",)   # the host's local model server (since 2026-11-02; was ornith-vllm + llama-qwen38)
 
 
 def is_serving_pid(pid: int, proc: str = "/proc") -> bool:

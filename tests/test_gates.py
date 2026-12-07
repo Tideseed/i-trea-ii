@@ -276,7 +276,7 @@ def test_serving_processes_tolerated_only_when_asked(tmp_path):
     """D-010: with tolerate=is_serving_pid a model-server GPU process (by cgroup) is recorded, not foreign."""
     from itrea.experiments import gpu_health
     proc = tmp_path / "proc"
-    for pid, cg in ((111, "0::/user.slice/user@1000.service/llm.slice/ornith-vllm.service\n"),
+    for pid, cg in ((111, "0::/user.slice/user-1000.slice/user@1000.service/app.slice/flashnext-tf.service\n"),
                     (222, "0::/user.slice/user@1000.service/app.slice/other.service\n")):
         (proc / str(pid)).mkdir(parents=True)
         (proc / str(pid) / "cgroup").write_text(cg)

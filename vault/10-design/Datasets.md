@@ -43,8 +43,30 @@ GAMS ran (logs): cuOpt 26.08 through GAMS 54.4.0's link, `num_cpu_threads` 24, `
 (`itrea.analysis.metrics.gams_integral`, column `pt_gams`) equals their function on all 3,495 traces, and
 `itrea gams-trc` exports our runs so that their script reproduces `pt_gams` to 1e-12. Readers:
 `itrea.analysis.mipfeas` (`read_gams_trc`, z*, the published P). Used for: H_cu (D-021 R3, from the cuOpt-GB10 26.08
-column), the W_SCIP class of satellites2-40 and supportcase22 (GAMS's SCIP 10 trace), D-020's 30-instance sample and the
-M4 calibration, M0's replay of R12, and R36's published rows re-scored on our subset.
+column) and the W_SCIP class of satellites2-40 and supportcase22 (GAMS's SCIP 10 trace) **until 2026-11-03** — since
+D-035 they come from the October archive below, and this archive's cuOpt column is kept beside as `p_cuopt_2608` /
+`H_cu_2608`; D-020's 30-instance sample and the M4 calibration, M0's replay of R12, and R36's 26.08 rows.
+
+## GAMS's MIPfeas archive, October 2026 (D-035; on disk since 2026-11-03)
+Downloaded on Berk's yes (2026-11-03 09:3x, panel: **"Yes, download (Recommended)"**):
+`data/mipfeas/2026-10-30_mipfeas_results_and_scripts.zip` (cloud.gams.com share `oQBzPAXDdzcKDNr`, Last-Modified
+2026-10-30 17:36:20 GMT, 20,868,013 bytes, sha256 `38432a5902594d4f937bc379f3991f8331e11064e4e80b122f407fff890750ad`),
+unpacked in `data/mipfeas/gams-2026-10-30/`; not in git. Same layout as September, plus `mipfeas.gms`; 1,631 traces and
+1,631 logs (7 runs × 233): cuOpt 26.10 on a GB10 machine (`gb10_cuopt-26-10`; the logs' CPU string is "GX10") and on a
+B200, SCIP 10.1.0, SCIP-Conc 11.0.0, HiGHS 1.15.1, CBC 2.10.13, ReXi 26.10. `primalintegral.csv`'s cuOpt column is
+now `cuopt` (September: `cuopt-gb10`).
+
+Checked on 2026-11-03 (D-035): the same 233 and the same z* as September; our port (`read_gams_trc` + `gams_integral`)
+reproduces `primalintegral.csv` per instance to ≤ 2.2e-16 on cuOpt (GB10, B200), SCIP and SCIP-Conc, and the published
+shifted geometric means 0.0088 / 0.0076 / 0.0609 / 0.0168 and feasible counts 232 / 231 / 207 / 223. **What GAMS ran
+(logs):** GAMS 54.4.0; the CPU solvers with `Threads 10`; **cuOpt with `Threads 24`** (command line `… --solver cuopt-gb10
+optfile 1 resLim 600 threads 24`), its option file only `miptrace`, `optcr=0`, cuOpt reporting "20 OpenMP threads" on a
+20-core machine (median CPU 1,876 %). The page's "capped at 10" therefore holds for the CPU solvers, not for cuOpt.
+
+**Used for (since 2026-11-03, D-035):** `datasets/mipfeas_strata.csv`'s `p_cuopt` / `H_cu` / `H_cu_p05` (column
+`cuopt`, cuOpt 26.10), `p_scip10` (column `scip`, SCIP 10.1.0) and the W_SCIP class of satellites2-40 and supportcase22
+(the `gb10_scip-soplex-10-1-0` traces); R36's published rows (`itrea itx-report --gams-dir`, default
+`mipfeas.GAMS_DIR_2610`).
 
 ## Families
 | family | public source | on disk | used here |
@@ -63,7 +85,7 @@ M4 calibration, M0's replay of R12, and R36's published rows re-scored on our su
 | **cuOpt's fixed 11** ([[D-022 A9 under the external harness — cuOpt gaps 0 and thread variables unset (R13 + R14), development test]], amendments of 2026-10-13) | named in D-022 | 11 | the development / class-probe instances where cuOpt alone had P(120) ≥ 0.5 in our earlier A6 runs (3 A725 cores): `neos-2746589-doon`, `cryptanalysiskb128n5obj16`, `rail01`, `neos-2657525-crna`, `neos-3024952-loue`, `sing44`, `ca__Scenario400_reserves_1`, `item_placement_9903`, `neos-960392`, `neos-4763324-toguru`, `comp21-2idx` (borderline, 0.506); fixed before any D-022 run, not re-selected on A6F | C1's interim hint: ratio of mean P A9@r13x / A6F@r13x ≤ 0.95 over these 11 (D-022's second amendment); the guard reads all 17 |
 | **R13's three** (D-022) | named in D-022 | 3 | `fhnw-binpack4-48`, `neos-3004026-krka`, `neos-960392` — the only instances of the 17 where cuOpt stopped on its own 1e-4 "optimal" in our 120-s runs (9/9, 10/10, 3/7) | D-022's R13 + R14 test (2026-10-13) |
 | **Hard pool** (confirmatory) | `datasets/hard_pool.csv` | — | selected from the screening candidates by D-002 §2 ([[Hard instance pool]]) | not frozen yet (#1): screening stage 2 is partial, and the freeze must read both exclusion lists above |
-| **MIPfeas set** (D-019, #29) | `datasets/mipfeas_strata.csv` (since 2026-10-12; until then no file) | 233 | the 240 instances of `data/miplib/benchmark-v2.test` minus the 7 marked `=inf=` in `solu.txt` (`bnatt500`, `cryptanalysiskb128n5obj14`, `fhnw-binpack4-4`, `neos-2075418-temuka`, `neos-3402454-bohle`, `neos-3988577-wolgan`, `neos859080`). Checked 2026-10-10: 233 remain, 232 `=opt=` and 1 `=best=` (`supportcase22`); all on disk | v1's external run, now under our own standard D-021 (ITX-1: 600 s, GAMS's integral 0–2 on the call clock, equal footprint F); D-020's 30-instance calibration sample (A6F, M4: 19 of 30 run by 2026-10-13); the sets below |
+| **MIPfeas set** (D-019, #29) | `datasets/mipfeas_strata.csv` (since 2026-10-12, rewritten on the October archive 2026-11-03 by D-035; until 2026-10-12 no file) | 233 | the 240 instances of `data/miplib/benchmark-v2.test` minus the 7 marked `=inf=` in `solu.txt` (`bnatt500`, `cryptanalysiskb128n5obj14`, `fhnw-binpack4-4`, `neos-2075418-temuka`, `neos-3402454-bohle`, `neos-3988577-wolgan`, `neos859080`). Checked 2026-10-10: 233 remain, 232 `=opt=` and 1 `=best=` (`supportcase22`); all on disk | v1's external run, now under our own standard D-021 (ITX-1: 600 s, GAMS's integral 0–2 on the call clock, equal footprint F); D-020's 30-instance calibration sample (A6F, M4: 19 of 30 run by 2026-10-13); the sets below |
 
 **MIPfeas set vs our other sets (computed 2026-10-10).** The 233 are exactly the 232 MIPLIB screening candidates plus
 `supportcase22` (which the screening leaves to E5). Overlap with the 17 development and class-probe instances:
@@ -77,11 +99,57 @@ So 15 of the 17 are in the 233, and the MIPfeas result reported "without them" (
 confirmatory pool's MIPLIB instances come from the same 232 candidates, so every MIPLIB test instance will also be a
 MIPfeas instance; its PGLib-UC and ML4CO instances will not.
 
-## D-021's external sets — `datasets/mipfeas_strata.csv` (fixed 2026-10-12, before any v1 run)
+## D-035's external sets — `datasets/mipfeas_strata.csv` (rewritten 2026-11-03, before any v1 run)
+[[D-035 H_cu and the v1 strata move to GAMS's October 2026 Spark runs (cuOpt 26.10, 10 threads) — rule fixed before the archive is opened]]
+keeps D-021's rules and moves only the source column: H_cu is read from GAMS's October 2026 archive (cuOpt 26.10 on a
+GB10 machine, column `cuopt`). Berk chose "Keep the rule, n = 31" (2026-11-03 09:5x). The file is written by
+`tools/derive_mipfeas_strata.py` (`--check` re-derives it byte for byte) and is deterministic. **sha256
+`04b421521d12966054961216c2cf4eaa567e3216209c85ac335c576ced08dab8`**. prereg-v2 will name this hash. The 26.08 values
+are kept in two places: the columns `p_cuopt_2608` and `H_cu_2608` of this file, and the whole 26.08 table as
+`datasets/mipfeas_strata_2608.csv` (the section below, sha256 `c0221d429f33…`, unchanged).
+
+| set (column) | n | unseen / decision set |
+|---|---|---|
+| **H_cu** (`H_cu`): October cuOpt 26.10 `pt_gams` ≥ 0.1 or no solution | 33 | 31 unseen; **31** decision instances |
+| H_cu at 0.5 (`H_cu_p05`), reported beside | 6 | 5 |
+| H_cu, no solution only | 1 | 1 (`supportcase19`) |
+| **W_SCIP** (`W_SCIP`): unchanged (our screening); satellites2-40 and supportcase22 classed by the October SCIP 10.1.0 row, both W (also W under September's SCIP 10.0.1 row) | 74 | 62 |
+| W-only (`W_only`) | — | 40 |
+| E (`E`) | — | 147; 144 after the list |
+| **decision set** (`decide`) | — | **215** (unchanged) |
+| E-sample (`e_sample`) | — | 40: 10 per quartile of the October `p_cuopt` among the 144 |
+| repeatability panel (`panel`, `panel_group`) | — | **15** = `p05` 5 (only 5 exist: all taken, no draw) + `p01` 10 |
+| tiers (`tier`) | — | T1 31; T2 = W-only 40 + E-sample 40 = 80; T3 = the rest of E (104) + the 15 development instances = 119 |
+| **exposed** (`exposed`, R33; unchanged list) | 37 | 34 unseen; 31 in the decision set (T1 4, T2 12, T3 15); 184 decision instances without them, 27 of H_cu |
+
+The draws use the same `numpy.default_rng(20261012)` stream as D-021: the E-sample, then `p01`. `p05` has only 5 and takes
+all of them without a draw (D-035 addendum, the panel shortfall reading). The panel:
+`bab2`, `highschool1-aigio`, `markshare2`, `peg-solitaire-a3`, `supportcase19` (`p05`); `academictimetablesmall`,
+`dws008-01`, `momentum1`, `neos-1354092`, `neos-3216931-puriri`, `neos-4722843-widden`, `ns1644855`, `square41`,
+`square47`, `triptim1` (`p01`). Two of them are exposed (`neos-3216931-puriri`, `square47`).
+
+**Against the 26.08 sets** (the tool prints this): of the 33, 32 were in the 26.08 H_cu, 43 of the 75 left it and 1 is
+new. On the decision set: 30 in both, 34 left, 1 new — `map16715-04` (October P 0.119, 26.08 P 0.066).
+
+**v1's stage 1 and A0 on these sets** (D-024's rules, unchanged): stage 1 = the 15-instance panel (the one H_cu-unseen
+instance without a cuOpt solution, `supportcase19`, is in it). A0 needs H_cu ∪ W_SCIP unseen = 31 + 40 = **71**
+instances. A0 ran D-024 (f)'s 81 of the 26.08 sets (`jobs/itx-a0-81.jsonl`); 70 of the 71 are among them.
+`map16715-04` is not, so it has **no A0 run**. `itrea itx-report` names it wherever a secondary needs it. Its job is
+written by `itrea make-jobs itx-a0 --select d024 --instances map16715-04 --out jobs/<new file>.jsonl` (the same run id
+as its line in `jobs/itx-a0.jsonl`).
+
+**SCIP lab disclosure** (D-035 § Disclosure; the tool prints the names): 14 of the 31 H_cu decision instances and 26 of
+the 62 W_SCIP-unseen instances are among the SCIP lab's 26 held-out instances (`itx_strata.SCIP_LAB_HELDOUT`).
+
+## D-021's external sets on cuOpt 26.08 — `datasets/mipfeas_strata_2608.csv` (fixed 2026-10-12; the strata file until 2026-11-03)
+This was `datasets/mipfeas_strata.csv` until D-035 rewrote it; it is kept byte for byte as
+`datasets/mipfeas_strata_2608.csv`, the table the committed A0 job files were written from. Everything in this section
+describes that 26.08 table.
 One row per instance of the 233, written by `tools/derive_mipfeas_strata.py` (`--check` re-derives it; reader
 `itrea.analysis.itx_strata.read_strata`), deterministic, **sha256 `c0221d429f3368c4181177cbd33b3b3717ddad8946bf712ca5440f6fc4ab35e5`**
 (commit c4f0154, after the phase-2 review fixes: the `exposed` column added and GAMS's published values read round
-trip; every set and count unchanged from the first version `d2ad90ee040e…`, bb7f2e1). prereg-v2 will name the hash.
+trip; every set and count unchanged from the first version `d2ad90ee040e…`, bb7f2e1). prereg-v2 was to name this hash;
+since D-035 it names `04b421521d12…` (above).
 Rules: [[D-021 Our own external benchmark standard (ITX-1) — equal footprint inside the Spark's thermal envelope]] R1–R4,
 R29, R31, R33.
 
@@ -115,7 +183,7 @@ panel: `30n20b8`, `bab6`, `brazil3`, `markshare2`, `neos-1354092`, `neos-4532248
 `neos-4300652-rahue`, `neos-5049753-cuanza`, `net12`, `nexp-150-20-8-5`, `snp-02-004-104`, `square41`, `uccase12`
 (`p01`). **4 of the 25 are on the exposed list** — `neos-4300652-rahue`, `neos-3216931-puriri`, `supportcase22` (M4) and
 `snp-02-004-104` (M3); D-024 reports the stage-1 hint with and without the exposed instances and decides with them. A0 runs on H_cu ∪ W_SCIP unseen = 64 + 17 = **81** instances (Berk: "Yes, 81"), the stage-1 instances first. No
-selector or job file for stage 1 exists yet (code owed, D-024, #37).
+selector or job file for stage 1 exists yet (code owed, D-024, #37). (Since D-035 these are 15 and 71; see above.)
 
 ## Facts that matter for the study
 - **Infeasible MIPLIB instances on disk** (`=inf=` in `solu.txt`): `bnatt500`, `cryptanalysiskb128n5obj14`,
@@ -164,7 +232,8 @@ selector or job file for stage 1 exists yet (code owed, D-024, #37).
 | `hardness_from_optopt.csv` | 386 instances: P(60)/P(300) from optopt's grid (strategies H0 H1 S0 S1 C0 C1, one seed), provenance `berkorbay/optopt@2a3348c0a102` | background only — **never** a selection criterion (it mixes cuOpt into "best") |
 | `dev_set.csv` | the 9 development instances with stratum, reason and stage-1 P(300) / first-feasible time (D-010) | committed 2026-10-06 |
 | `classprobe_set.csv` | the 8 class-probe instances with group and one-thread LP time (D-014) | committed 2026-10-07 |
-| `mipfeas_strata.csv` | D-021's external sets, one row per MIPfeas instance (section above); sha256 `c0221d429f33…` | committed 2026-10-12 (bb7f2e1, c4f0154); hashed in prereg-v2 |
+| `mipfeas_strata.csv` | D-021's external sets on D-035's source (October archive, cuOpt 26.10), one row per MIPfeas instance, with `p_cuopt_2608` / `H_cu_2608` beside (sections above); sha256 `04b421521d12…` | rewritten 2026-11-03 (D-035); first committed 2026-10-12 (bb7f2e1, c4f0154); hashed in prereg-v2 |
+| `mipfeas_strata_2608.csv` | D-021's table of 2026-10-12 on cuOpt 26.08, kept unchanged (the committed A0 job files were written from it); sha256 `c0221d429f33…` | kept 2026-11-03 (D-035) |
 | `runs.parquet`, `incumbents_checked.parquet` | one row per run (837 runs: screening 359, development 476, smoke 2) plus 18 synthetic uncoupled-portfolio rows (`A0+A5`, `synthetic` true) — 855 rows on 2026-10-09 19:21 — and every checked incumbent, built from `traces/raw/` by `itrea build-runs` | regenerated after each pool; not committed yet (untracked on 2026-10-10 and still on 2026-10-13; the copy in the main checkout was built 2026-10-11 14:09 — 939 rows, 20 reused run ids qualified `#<set>` (#33) — and does not hold the D-021 measurement runs). Run directories moved to `traces/raw/*/void/` are not read ([[Experiment index]], "Controls moved aside") |
 | `hard_pool.csv` | the frozen pool, strata, split, flags | after screening stage 2 (tag `pool-v1`, #1) |
 | `reference.csv` | frozen reference values with their source | before the confirmatory runs (#2) |

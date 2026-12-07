@@ -7,6 +7,8 @@ description: >
   needing more than ~10 GB, and when a window ends or is abandoned.
 ---
 
+> **Since 2026-11-02 one server, `flashnext-tf` (TensorFold, :8096, health `/v1/models`), serves both local agents** and replaced `ornith-vllm` (:8094) + `llama-qwen38` (:8092), which are disabled and `Conflicts=` with it: **starting either one stops `flashnext-tf`.** `SERVING_UNITS`, `gpu_health.SERVING_CGROUPS` and `tools/serving-window.sh` (stop / restore / health) name only `flashnext-tf` since 2026-11-03; read the two-server text below as that one unit, and pass `--stops flashnext-tf` to `box-window claim`.
+
 # I-TREA II experiment window
 
 Rules: `vault/50-decisions/D-003 Resources, memory and thermal rules.md`. Code: `src/itrea/experiments/gates.py`,
@@ -103,7 +105,7 @@ read U1 U2 < <(.venv/bin/python -c 'from itrea.experiments.gates import SERVING_
    |---|---|---|---|---|---|
    | M6 alone | `itx-m6a.jsonl` (itx-m6a): crna, fhnw-binpack4-48, glass4 × A0 × 60 s | 3 | `--layout screen --cpu-lanes 1` | 9 + 20 = 29 GB | 0.05 |
    | M6 beside + heat | `itx-m6.jsonl` (itx-m6): 3 loads, then the 3 measured runs beside them, then 11 loads × 600 s (`priority`) | 17 | `--layout screen --cpu-lanes 4` | 4 × 9 + 20 = 56 GB | ≈ 0.6 (4 lanes, 30+ min) |
-   | A0 | `itx-a0.jsonl` (itx-a0): A0@v1 × the 230, itx1, 600 s, seed 2000; H_cu ∪ W_SCIP unseen (81) first | 230 | `--layout screen --cpu-lanes 4` (3 if M6 says so) | 4 × 9 + 20 = 56 GB (3 lanes: 47) | 24–33 serial (D-021), ≈ 6–8.3 on 4 lanes |
+   | A0 | `itx-a0.jsonl` (itx-a0): A0@v1 × the 230, itx1, 600 s, seed 2000; H_cu ∪ W_SCIP unseen (81) first — the 26.08 sets it was written from (those 81 ran 2026-10-13/14 as `itx-a0-81.jsonl`; the other 149 lines have not run). On D-035's sets that group is 71; its one new instance, map16715-04, has no A0 run: write its job with `itrea make-jobs itx-a0 --select d024 --instances map16715-04 --out jobs/<new>.jsonl` (the writer never overwrites a file in `jobs/` without `--force`) | 230 | `--layout screen --cpu-lanes 4` (3 if M6 says so) | 4 × 9 + 20 = 56 GB (3 lanes: 47) | 24–33 serial (D-021), ≈ 6–8.3 on 4 lanes |
 
    Read M6 with `itrea build-runs` then `itrea itx-report --m6` (4 lanes iff nodes/s beside is at most 3 % slower and
    the hottest zone stays < 85 °C). The screen layout's single-core X925 lanes need no E0 flag (the pair layout's

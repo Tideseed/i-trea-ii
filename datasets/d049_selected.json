@@ -1,0 +1,90 @@
+[
+ {
+  "name": "neos-4321076-ruwer",
+  "key": "neos-4321076-ruwer",
+  "file": "data/miplib-collection/inst/neos-4321076-ruwer.mps.gz",
+  "ref": 2135.200000000028,
+  "group": "neos-pseudoapplication-98",
+  "on_profile": true
+ },
+ {
+  "name": "snp-06-004-052",
+  "key": "snp-06-004-052",
+  "file": "data/miplib-collection/inst/snp-06-004-052.mps.gz",
+  "ref": 1869531794.272782,
+  "group": "supplynetworkplanning",
+  "on_profile": true
+ },
+ {
+  "name": "snp-10-004-052",
+  "key": "snp-10-004-052",
+  "file": "data/miplib-collection/inst/snp-10-004-052.mps.gz",
+  "ref": 5906642759.088037,
+  "group": "supplynetworkplanning",
+  "on_profile": true
+ },
+ {
+  "name": "neos-2978205-isar",
+  "key": "neos-2978205-isar",
+  "file": "data/miplib-collection/inst/neos-2978205-isar.mps.gz",
+  "ref": -11.92580869,
+  "group": "neos-pseudoapplication-77",
+  "on_profile": true
+ },
+ {
+  "name": "germany50-UUM",
+  "key": "germany50-UUM",
+  "file": "data/miplib-collection/inst/germany50-UUM.mps.gz",
+  "ref": 628490.0,
+  "group": "network_design",
+  "on_profile": true
+ },
+ {
+  "name": "neos-3372571-onahau",
+  "key": "neos-3372571-onahau",
+  "file": "data/miplib-collection/inst/neos-3372571-onahau.mps.gz",
+  "ref": 0.411055181902462,
+  "group": "neos-pseudoapplication-93",
+  "on_profile": true
+ },
+ {
+  "name": "van",
+  "key": "van",
+  "file": "data/miplib-collection/inst/van.mps.gz",
+  "ref": 4.57384993378808,
+  "group": "\u2013",
+  "on_profile": true
+ },
+ {
+  "name": "neos-4290317-perth",
+  "key": "neos-4290317-perth",
+  "file": "data/miplib-collection/inst/neos-4290317-perth.mps.gz",
+  "ref": 3017180.69533006,
+  "group": "neos-pseudoapplication-76",
+  "on_profile": true
+ },
+ {
+  "name": "neos-1420546",
+  "key": "neos-1420546",
+  "file": "data/miplib-collection/inst/neos-1420546.mps.gz",
+  "ref": 22948.10319799665,
+  "group": "neos-pseudoapplication-9",
+  "on_profile": true
+ },
+ {
+  "name": "supportcase35",
+  "key": "supportcase35",
+  "file": "data/miplib-collection/inst/supportcase35.mps.gz",
+  "ref": -448327.524278849,
+  "group": "\u2013",
+  "on_profile": true
+ },
+ {
+  "name": "neos-848198",
+  "key": "neos-848198",
+  "file": "data/miplib-collection/inst/neos-848198.mps.gz",
+  "ref": 51797.0,
+  "group": "neos-pseudoapplication-3",
+  "on_profile": true
+ }
+]

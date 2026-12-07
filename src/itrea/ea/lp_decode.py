@@ -346,7 +346,8 @@ class _DecodeSolver:
                 st["after_deadline"] += 1
                 continue
             code, o, it, dt, dc, L, s, vals, prim = self._solve_one(rows[r], kind)
-            self._remember(hashes[r])
+            if not (self.hooks.get("cold_escalate") and code == TIME_LIMIT):   # D-048: a time-out is not an answer
+                self._remember(hashes[r])
             codes[r], obj[r], iters[r], secs[r], cpu[r], limit[r], status[r] = code, o, it, dt, dc, L, s
             cold[r] = prim
             if code == OK:
@@ -427,6 +428,8 @@ class _DecodeSolver:
             st["priming_s"] += dt
             st["priming_last_status"] = s
             st["priming_time_limit_hits"] += int(hit)
+            if hit and self.hooks.get("cold_escalate"):  # D-048: escalate the cold limit 10 -> 30 -> 60 s while unprimed
+                self.cold_limit = min(self.cold_limit * 3.0, 60.0)
             if st["priming_first_status"] is None:        # the first priming solve, kept (D-017 M2)
                 st["priming_first_status"], st["priming_first_s"] = s, dt
         else:

@@ -26,6 +26,7 @@ dependencies = [
 [project.optional-dependencies]
 gpu = ["cupy-cuda13x==14.2.0"]
 cuopt = ["cuopt-cu13==26.8.*"]
+cuopt2610 = ["cuopt-cu13==26.10.*"]   # D-034; build with tools/env/cuopt2610-constraints.txt (tools/env/README.md)
 plots = ["matplotlib==3.11.2"]
 dev = ["pytest==9.1.1", "hypothesis==6.168.1"]
 all = ["i-trea-ii[gpu,cuopt,plots,dev]"]

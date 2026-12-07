@@ -1,0 +1,33 @@
+instance,set,reference,sense,kind,ref_zero,source
+academictimetablesmall,miplib,0,1,opt,True,MIPLIB 2017 solu
+ca__2015-03-01_reserves_0,pglib_uc,31780.194400408385,1,reference_run,False,best checked incumbent of A6F@ref runs
+ca__2015-03-01_reserves_1,pglib_uc,31806.825278556393,1,reference_run,False,best checked incumbent of A6F@ref runs
+ca__2015-03-01_reserves_5,pglib_uc,31953.039481614207,1,reference_run,False,best checked incumbent of A6F@ref runs
+ca__2015-06-01_reserves_3,pglib_uc,41806.388021652092,1,reference_run,False,best checked incumbent of A6F@ref runs
+ca__Scenario400_reserves_0,pglib_uc,33533.607042051786,1,reference_run,False,best checked incumbent of A6F@ref runs
+ca__Scenario400_reserves_5,pglib_uc,34029.85528049295,1,reference_run,False,best checked incumbent of A6F@ref runs
+eilA101-2,miplib,880.92010799999991,1,opt,False,MIPLIB 2017 solu
+fastxgemm-n2r6s0t2,miplib,230,1,opt,False,MIPLIB 2017 solu
+irish-electricity,miplib,3723497.5913959998,1,opt,False,MIPLIB 2017 solu
+item_placement_5,ml4co_item_placement,17.029022118200007,1,screening_best,False,best checked incumbent of SCREEN runs
+item_placement_9901,ml4co_item_placement,14.373045387000049,1,screening_best,False,best checked incumbent of A6F@wcu runs
+item_placement_9909,ml4co_item_placement,18.595187145000047,1,screening_best,False,best checked incumbent of A6F@wcu runs
+item_placement_9912,ml4co_item_placement,10.737116369999958,1,screening_best,False,best checked incumbent of SCREEN runs
+item_placement_9919,ml4co_item_placement,11.594628846999951,1,screening_best,False,best checked incumbent of A6F@wcu runs
+item_placement_9923,ml4co_item_placement,11.921757339999921,1,screening_best,False,best checked incumbent of A6F@wcu runs
+mad,miplib,0.026800000000000001,1,opt,False,MIPLIB 2017 solu
+n2seq36q,miplib,52200,1,opt,False,MIPLIB 2017 solu
+neos-3402294-bobin,miplib,0.067249999999999491,1,opt,False,MIPLIB 2017 solu
+neos-4300652-rahue,miplib,2.1415999999999999,1,opt,False,MIPLIB 2017 solu
+neos-4722843-widden,miplib,25009.662227000001,1,opt,False,MIPLIB 2017 solu
+neos-5049753-cuanza,miplib,561.99999716889999,1,opt,False,MIPLIB 2017 solu
+neos-5093327-huahum,miplib,6259.9999971258949,1,opt,False,MIPLIB 2017 solu
+neos-950242,miplib,4,1,opt,False,MIPLIB 2017 solu
+nursesched-medium-hint03,miplib,115,1,opt,False,MIPLIB 2017 solu
+rail02,miplib,-200.44990770000001,1,opt,False,MIPLIB 2017 solu
+rocII-5-11,miplib,-6.6755047315380001,1,opt,False,MIPLIB 2017 solu
+s100,miplib,-0.16972352705829999,1,opt,False,MIPLIB 2017 solu
+tbfp-network,miplib,24.163194440000002,1,opt,False,MIPLIB 2017 solu
+thor50dday,miplib,40417,1,opt,False,MIPLIB 2017 solu
+trento1,miplib,5189487,1,opt,False,MIPLIB 2017 solu
+triptim1,miplib,22.868099999999899,1,opt,False,MIPLIB 2017 solu

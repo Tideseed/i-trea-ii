@@ -60,6 +60,7 @@ never filled by breaking a rule.
     python -m itrea.benchmarks.hardset candidates                                   # stage-1 list (CSV)
     python -m itrea.benchmarks.hardset stage2 [--runs datasets/runs.parquet]       # seed-901 list
     python -m itrea.benchmarks.hardset select [--runs …] [--out datasets/hard_pool.csv] [--shapes …]
+    python -m itrea.benchmarks.hardset labels [--runs …] [--out datasets/hard_pool.csv]   # D-036: W labels + look 1
 """
 from __future__ import annotations
 
@@ -89,6 +90,9 @@ PGLIB_SYSTEMS = ("ca", "rts_gmlc")          # ferc: exploratory only
 ML4CO_VALID = tuple(range(9900, 9925))      # the 25 validation instances optopt used (first 25 of valid/)
 ML4CO_TRAIN = tuple(range(0, 35))
 FAMILY_CAP_SHARE = 0.20
+EXCLUSION_TABLES = ("datasets/dev_set.csv", "datasets/classprobe_set.csv")   # D-010, D-014: never in the pool
+EXCLUDED_REASON = "development / class-probe instance: permanently excluded (D-010, D-014)"
+RUN_ORDER_SEED = 20261112                   # D-036 § 3: numpy.default_rng(20261112), strata interleaved
 P_FIT = 32
 SOLVER_LIMIT_REASONS = ("memory_limit", "node_limit")     # scip_run._EXIT: SCIP's own limits, exit code 0
 GENE_DTYPE_BY_BYTES = {1: np.dtype(np.int8), 4: np.dtype(np.int32), 8: np.dtype(np.float64)}   # gene_dtype_for
@@ -109,7 +113,7 @@ POOL_COLUMNS = ["instance", "set", "path", "stratum", "side", "group", "family",
                 "p_s900", "p_s901", "p_mean", "n_seeds", "feasible_seeds", "t_first_mean", "solved_optimal",
                 "p_degenerate", "ref_zero", "sign_crossing", "no_exchange_window", "feasibility_endpoint",
                 "exit_s900", "exit_s901", "solver_limit_stop",
-                "n", "m", "nnz", "gene_bytes", "pop_bytes_p32", "plan_p", "plan_bytes", "fits", "replaces"]
+                "n", "m", "nnz", "gene_bytes", "pop_bytes_p32", "plan_p", "plan_bytes", "fits", "replaces", "run_order"]
 
 
 # -------------------------------------------------------------------------------------------- candidates
@@ -324,8 +328,24 @@ def screening_table(runs: pd.DataFrame, T: float = T_SCREEN) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def classify(cands: pd.DataFrame, screen: pd.DataFrame) -> pd.DataFrame:
-    """Join candidates with screening and assign a stratum or an exclusion reason."""
+def excluded_names(root: Path = ROOT, tables=EXCLUSION_TABLES) -> set[str]:
+    """The development and class-probe instances (`name` column of each table): permanently excluded from the
+    confirmatory selection (`10-design/Hard instance pool.md`, D-010, D-014). A missing table is an error, never an
+    empty list: the freeze must not run without them."""
+    out: set[str] = set()
+    for t in tables:
+        out |= set(pd.read_csv(Path(root) / t)["name"].astype(str))
+    return out
+
+
+def classify(cands: pd.DataFrame, screen: pd.DataFrame, excluded: set[str] | frozenset = frozenset()) -> pd.DataFrame:
+    """Join candidates with screening and assign a stratum or an exclusion reason.
+
+    `excluded` (the development and class-probe names) is applied AFTER the stratum rules and BEFORE any bucketing:
+    the stratum rules (including ML4CO's top half of its candidates) are computed as if the list did not exist, so
+    they stay the registered hardness rules; then each listed instance loses its stratum (reason `EXCLUDED_REASON`,
+    the stratum it would have had kept in `excluded_stratum`). Instance level only: its group and family mates stay
+    eligible (rule fixed 2026-11-15 in `10-design/Hard instance pool.md`)."""
     df = cands.merge(screen.drop(columns=["set"]), on="instance", how="left")
     # P-degenerate (D-002 v3.1 §2): reference 0, or the held incumbent across 0 from the reference for >= 5 % of [0, T]
     # in screening. They stay out of the P-scored strata (they would leave the primary test); the feasibility
@@ -382,6 +402,10 @@ def classify(cands: pd.DataFrame, screen: pd.DataFrame) -> pd.DataFrame:
         else:
             df.at[i, "stratum"] = ""
             df.at[i, "excluded_reason"] = "ML4CO, not in the top half by mean P(300)"
+    ex = df["instance"].astype(str).isin(set(excluded))
+    df["excluded_stratum"] = np.where(ex, df["stratum"], "")
+    df.loc[ex, "stratum"] = ""
+    df.loc[ex, "excluded_reason"] = EXCLUDED_REASON
     for c in ("exit_s900", "exit_s901"):
         df[c] = df[c].fillna("").astype(str) if c in df.columns else ""
     df["solver_limit_stop"] = df["solver_limit_stop"].fillna(False).astype(bool) \
@@ -628,13 +652,82 @@ def select_pool(table: pd.DataFrame, strata=STRATA, budget_bytes: int | None = N
     return pool, report
 
 
+def run_order(pool: pd.DataFrame, seed: int = RUN_ORDER_SEED) -> pd.Series:
+    """D-036 § 3: one seeded random order of the TEST side, strata interleaved by the same rule as
+    `itrea.experiments.pool.order_blocks` (D-002 § 6): strata in name order, each stratum's instances in name order,
+    shuffled with `rng.permutation`; the i-th of n_s instances of stratum s gets the key (i + u)/n_s with u = rng.random()
+    drawn in that order; the run order is the key order (ties by stratum, then name). rng = numpy.default_rng(seed).
+    Returns 1-based positions indexed like `pool` (NaN on the tuning side). Independent of the input row order."""
+    out = pd.Series(np.nan, index=pool.index, dtype=float)
+    test = pool[pool["side"] == "test"]
+    rng = np.random.default_rng(seed)
+    keyed = []
+    for s in sorted(test["stratum"].astype(str).unique()):
+        names = sorted(test.loc[test["stratum"] == s, "instance"].astype(str))
+        perm = rng.permutation(len(names))
+        n = len(names)
+        for i, j in enumerate(perm):
+            keyed.append(((i + float(rng.random())) / n, s, names[j]))
+    keyed.sort()
+    pos = {name: k + 1 for k, (_, _, name) in enumerate(keyed)}
+    out.loc[test.index] = test["instance"].astype(str).map(pos).astype(float)
+    return out
+
+
+WEAK_P = 0.5                                # D-013 / D-019 / D-036: weak for a solver = P(300) >= 0.5 alone
+LOOK1_MIN_WEAK = 8                          # D-036 § 3 (author item 2, answered 2026-11-15): 8 per side
+WCU_SET, WCU_ARM, WCU_SEED = "w-cuopt", "A6F", 902
+
+
+def weak_labels(pool: pd.DataFrame, runs: pd.DataFrame, T: float = T_SCREEN) -> pd.DataFrame:
+    """D-036 § 3: add `p_cuopt_s902`, `w_scip` and `w_cuopt` to the TEST rows of the frozen pool (tuning rows: NaN /
+    False). W_SCIP = mean screening P(300) over seeds 900 / 901 >= 0.5 (the pool's `p_mean`); W_cuOpt = P(300) of the
+    labelling run (set w-cuopt, arm A6F, seed 902, T = 300 s, real runs only) >= 0.5. A test instance without exactly
+    one labelling run is an error, never a silent "not weak"."""
+    out = pool.copy()
+    base = runs["arm"].astype(str).str.split("@").str[0]     # runs.parquet stores the label (A6F@wcu)
+    r = runs[(runs["set"] == WCU_SET) & (base == WCU_ARM) & (runs["seed"] == WCU_SEED)
+             & (runs["budget"].astype(float) == float(T))]
+    if "synthetic" in r.columns:
+        r = r[~r["synthetic"].fillna(False).astype(bool)]
+    test = out["side"] == "test"
+    cnt = r.groupby("instance").size()
+    bad = sorted(n for n in out.loc[test, "instance"] if cnt.get(n, 0) != 1)
+    if bad:
+        raise ValueError(f"labelling runs missing or duplicated for {len(bad)} test instance(s): {bad}")
+    p = r.set_index("instance")["pt"].astype(float)
+    out["p_cuopt_s902"] = np.where(test, out["instance"].map(p), np.nan)
+    out["w_scip"] = test & (out["p_mean"].astype(float) >= WEAK_P)
+    out["w_cuopt"] = test & (out["p_cuopt_s902"] >= WEAK_P)
+    return out
+
+
+def look1_prefix(pool: pd.DataFrame, k: int = LOOK1_MIN_WEAK) -> tuple[list[str], dict]:
+    """D-036 § 3 with D-038's reading: the shortest prefix of the test run order holding min(k, all) W_SCIP and
+    min(k, all) W_cuOpt instances — a side with fewer than k weak instances in the 32 needs ALL of them in look 1
+    (D-038: 5 W_cuOpt in pool-v1, look 1 = the first 27). The shortfall per side is reported."""
+    t = pool[pool["side"] == "test"].sort_values("run_order")
+    need = dict(w_scip=min(k, int(t["w_scip"].sum())), w_cuopt=min(k, int(t["w_cuopt"].sum())))
+    names, got = [], dict(w_scip=0, w_cuopt=0)
+    for r in t.itertuples(index=False):
+        names.append(str(r.instance))
+        got["w_scip"] += bool(r.w_scip)
+        got["w_cuopt"] += bool(r.w_cuopt)
+        if all(got[s] >= need[s] for s in need):
+            break
+    info = dict(n=len(names), **got, total_w_scip=int(t["w_scip"].sum()), total_w_cuopt=int(t["w_cuopt"].sum()),
+                shortfall={s: k - v for s, v in got.items() if v < k})
+    return names, info
+
+
 def write_pool(pool: pd.DataFrame, table: pd.DataFrame, out: str | os.PathLike,
                candidates_out: str | os.PathLike | None = None) -> str:
     """Write hard_pool.csv (and the candidate table with every exclusion reason). Returns the pool's sha256."""
     out = Path(out)
     pool.to_csv(out, index=False, float_format="%.12g", lineterminator="\n")
     if candidates_out:
-        cols = [c for c in ("instance", "set", "group", "family", "stratum", "excluded_reason", "p_s900", "p_s901",
+        cols = [c for c in ("instance", "set", "group", "family", "stratum", "excluded_reason", "excluded_stratum",
+                            "p_s900", "p_s901",
                             "p_mean", "n_seeds", "feasible_seeds", "t_first_mean", "p_degenerate", "exit_s900",
                             "exit_s901", "solver_limit_stop", "n", "m", "nnz", "gene_bytes", "fits")
                 if c in table.columns]
@@ -645,21 +738,29 @@ def write_pool(pool: pd.DataFrame, table: pd.DataFrame, out: str | os.PathLike,
 
 def freeze(runs: pd.DataFrame, data: Path = DATA, shapes: pd.DataFrame | None = None,
            shapes_cache: str | os.PathLike | None = None, cands: pd.DataFrame | None = None,
-           budget_bytes: int | None = None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+           budget_bytes: int | None = None, excluded: set[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """candidates -> screening table -> strata -> shapes -> selection. Returns (pool, candidate table, report)."""
     cands = candidates(data) if cands is None else cands
-    table = classify(cands, screening_table(runs))
+    excl = excluded_names() if excluded is None else set(excluded)
+    table = classify(cands, screening_table(runs), excl)
     if shapes is None:
         elig = table[table["stratum"] != ""]
         shapes = shapes_for(dict(zip(elig["instance"], elig["path"])), shapes_cache)
     table = table.merge(shapes[["instance", "n", "m", "nnz", "gene_bytes"]], on="instance", how="left")
     pool, report = select_pool(table, budget_bytes=budget_bytes)
+    if len(pool):
+        pool["run_order"] = run_order(pool)
+    report["excluded"] = sorted(excl)
+    report["excluded_with_stratum"] = {str(r.instance): str(r.excluded_stratum)
+                                       for r in table[table["excluded_stratum"] != ""].itertuples()}
+    report["run_order_rule"] = (f"numpy.default_rng({RUN_ORDER_SEED}) (numpy {np.__version__}), test side, strata "
+                                "interleaved as itrea.experiments.pool.order_blocks; run_order column is the record")
     return pool, table, report
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="hard pool: screening stage 2 list, or the pool freeze (D-002 §2)")
-    ap.add_argument("cmd", choices=["candidates", "stage2", "select"])
+    ap.add_argument("cmd", choices=["candidates", "stage2", "select", "labels"])
     ap.add_argument("--runs", default=str(DATASETS / "runs.parquet"))
     ap.add_argument("--out", default=str(DATASETS / "hard_pool.csv"))
     ap.add_argument("--candidates-out", default=str(DATASETS / "hard_pool_candidates.csv"))
@@ -679,6 +780,21 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "stage2":
         for n in stage2_needed(runs):
             print(n)
+        return 0
+    if a.cmd == "labels":                               # D-036 § 3: weak-set labels into the frozen pool, then look 1
+        pool = pd.read_csv(a.out)
+        lab = weak_labels(pool, runs)
+        names0, _ = look1_prefix(lab)
+        lab["look1"] = lab["instance"].astype(str).isin(set(names0)) & (lab["side"] == "test")
+        lab.to_csv(a.out, index=False, float_format="%.12g", lineterminator="\n")
+        sha = hashlib.sha256(Path(a.out).read_bytes()).hexdigest()
+        names, info = look1_prefix(lab)
+        print(f"labels -> {a.out} (sha256 {sha[:12]}): W_SCIP {info['total_w_scip']} / W_cuOpt "
+              f"{info['total_w_cuopt']} of the 32")
+        print(f"look 1 = first {info['n']} of the run order (W_SCIP {info['w_scip']}, W_cuOpt {info['w_cuopt']}); "
+              f"shortfall {info['shortfall'] or 'none'}")
+        for k, n in enumerate(names, 1):
+            print(f"  {k:2d} {n}")
         return 0
     pool, table, rep = freeze(runs, shapes_cache=a.shapes)
     sha = write_pool(pool, table, a.out, a.candidates_out)

@@ -1,0 +1,106 @@
+[
+ {
+  "name": "hgms30",
+  "key": "hgms30",
+  "file": "data/miplib-collection/inst/hgms30.mps.gz",
+  "ref": -44338.74480308597,
+  "group": "hgms",
+  "on_profile": true
+ },
+ {
+  "name": "uccase10",
+  "key": "uccase10",
+  "file": "data/miplib-collection/inst/uccase10.mps.gz",
+  "ref": 39133.58410997513,
+  "group": "uccase",
+  "on_profile": false
+ },
+ {
+  "name": "hgms-det",
+  "key": "hgms-det",
+  "file": "data/miplib-collection/inst/hgms-det.mps.gz",
+  "ref": -47314.08587415493,
+  "group": "hgms",
+  "on_profile": false
+ },
+ {
+  "name": "minutedispatchstrategy",
+  "key": "minutedispatchstrategy",
+  "file": "data/miplib-collection/inst/minutedispatchstrategy.mps.gz",
+  "ref": 3109.903477759654,
+  "group": "minutedispatch",
+  "on_profile": false
+ },
+ {
+  "name": "ethos-fine-multi-regional-7tp-12seg-8-84ts",
+  "key": "ethos-fine-multi-regional-7tp-12seg-8-84ts",
+  "file": "data/oeb/ethos-fine-multi-regional-7tp-12seg-8-84ts.mps.gz",
+  "ref": 53.25010246772827,
+  "group": "ETHOS.FINE",
+  "on_profile": true
+ },
+ {
+  "name": "ethos-fine-multi-regional-7tp-8-168ts",
+  "key": "ethos-fine-multi-regional-7tp-8-168ts",
+  "file": "data/oeb/ethos-fine-multi-regional-7tp-8-168ts.mps.gz",
+  "ref": 53.31401881650922,
+  "group": "ETHOS.FINE",
+  "on_profile": true
+ },
+ {
+  "name": "pypsa-power-ely-battery-ucgas-mod-1-1h",
+  "key": "pypsa-power-ely-battery-ucgas-mod-1-1h",
+  "file": "data/oeb/pypsa-power-ely-battery-ucgas-mod-1-1h.mps.gz",
+  "ref": 79991181956.19597,
+  "group": "PyPSA",
+  "on_profile": false
+ },
+ {
+  "name": "pypsa-power-ely-battery-ucgas-1-1h",
+  "key": "pypsa-power-ely-battery-ucgas-1-1h",
+  "file": "data/oeb/pypsa-power-ely-battery-ucgas-1-1h.mps.gz",
+  "ref": 79990720209.56836,
+  "group": "PyPSA",
+  "on_profile": false
+ },
+ {
+  "name": "snip10x10-35r1budget17",
+  "key": "snip10x10-35r1budget17",
+  "file": "data/miplib-collection/inst/snip10x10-35r1budget17.mps.gz",
+  "ref": 72.30862035707088,
+  "group": "snip",
+  "on_profile": true
+ },
+ {
+  "name": "bts4-cta",
+  "key": "bts4-cta",
+  "file": "data/miplib-collection/inst/bts4-cta.mps.gz",
+  "ref": 67048.96566835219,
+  "group": "bts",
+  "on_profile": true
+ },
+ {
+  "name": "dano3mip",
+  "key": "dano3mip",
+  "file": "data/miplib-collection/inst/dano3mip.mps.gz",
+  "ref": 664.0208333333334,
+  "group": "dano",
+  "on_profile": true
+ },
+ {
+  "name": "stockholm",
+  "key": "stockholm",
+  "file": "data/miplib-collection/inst/stockholm.mps.gz",
+  "ref": 120.9999950202855,
+  "group": "stockholm",
+  "on_profile": true
+ },
+ {
+  "name": "cmflsp60-36-2-6",
+  "key": "cmflsp60-36-2-6",
+  "file": "data/miplib-collection/inst/cmflsp60-36-2-6.mps.gz",
+  "ref": 73891245.38458699,
+  "group": "cmflsp",
+  "on_profile": true
+ }
+]

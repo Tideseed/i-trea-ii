@@ -31,14 +31,18 @@ optopt's checkout included) and is not named like a screening candidate; only to
     python -m itrea.experiments.make_jobs itx-r13f --instances a,b|all --out jobs/itx-r13f.jsonl   (D-022 follow-up)
     python -m itrea.experiments.make_jobs mipfeas-cal [--out jobs/mipfeas-cal-26.08.jsonl]
     python -m itrea.experiments.make_jobs itx-m1 | itx-m2 | itx-m3 | itx-m4 | itx-m5 | itx-r13   [--out jobs/itx-<k>.jsonl]
-    python -m itrea.experiments.make_jobs itx-a0 | itx-m6 | itx-m6a                       [--out jobs/itx-<k>.jsonl]
-    python -m itrea.experiments.make_jobs itx-a0 --select d024 [--out jobs/itx-a0-81.jsonl]     (D-024 (f): 81 runs)
+    python -m itrea.experiments.make_jobs itx-m6 | itx-m6a                                [--out jobs/itx-<k>.jsonl]
+    python -m itrea.experiments.make_jobs itx-a0 [--select all|d024|stage1] [--instances a,b] --out NEW [--force]
+        (D-035 strata: 230 / 71 / 15 runs; 26.08: 230 / 81 / 25 = the committed jobs/itx-a0.jsonl and its 81-line subset itx-a0-81.jsonl,
+         the only part that ran (10-13/14); the writer never overwrites without --force; --instances writes only the named ones, e.g. A0's
+         missing map16715-04)
     python -m itrea.experiments.make_jobs itx-v1 --tier T1 [--cuopt 26.10] --out FILE
     python -m itrea.experiments.make_jobs r1-bsync --control r13x|boY [--variant bsync|bnice|ysync] [--set S] [--out F]
     python -m itrea.experiments.make_jobs r2-ld --base bsync|boY-bsync --nice 10|0 | --ea-cpu X  [--set S] [--out F]
     python -m itrea.experiments.make_jobs r2-ld --base r13x|boY                                   [--set S] [--out F]
     python -m itrea.experiments.make_jobs r3-diag [--out jobs/r3-diag.jsonl]          (C1 diagnosis R3: 22 runs)
     python -m itrea.experiments.make_jobs c1r-rerun --a9 ld0|ysync-ld0 [--set S] [--out F]  (D-030: 68 runs)
+    python -m itrea.experiments.make_jobs c1r-rerun --a9 ysync-ld0 --cuopt 26.10 [--seeds 0,1]  (D-034: 68 runs)
 
 `backoff0` writes D-018's stage-0 calibration of A9's GPU back-off (development, D-010): seed 2, 120 s,
 chromaticindex1024-7, sing44 and comp21-2idx x {A6, A9@bo0, A9@bof50, A9@bof25, A9@bof12}, ca__Scenario400_reserves_1
@@ -110,7 +114,13 @@ unseen first by the jobs' `priority`) and M6 (`itx_m6` / `itx_m6a`, jobs/itx-m6.
 (Berk 2026-10-13: "Yes, 81"): `itx-a0 --select d024` writes only the 81 (H_cu ∪ W_SCIP unseen), the v1 stage-1
 instances first (priority 0: the 20-instance panel + the 5 H_cu-unseen instances where cuOpt finds no solution,
 `v1_stage1_mask`; priority 1: the other 56) — jobs/itx-a0-81.jsonl, the same jobs and run ids as those 81 lines of
-jobs/itx-a0.jsonl —; `--select stage1` only the 25 (D-024 (f) after "no hint").
+jobs/itx-a0.jsonl —; `--select stage1` only the 25 (D-024 (f) after "no hint"). Those counts are the 26.08 strata's;
+on D-035's (October column, 2026-11-03) the same rules give 71 (priority 0: the 15-instance panel, which holds the
+one H_cu-unseen instance without a cuOpt solution, supportcase19; priority 1: 56) and 15. The committed jobs files keep
+the 26.08 selection they were run from, so `itx-a0` refuses to overwrite an existing file under jobs/ (its default
+`--out` included) unless `--force`. `--instances a,b` keeps only the named instances of the selection (same jobs, so
+the same run ids): `itx-a0 --select d024 --instances map16715-04 --out jobs/<new>.jsonl` writes the one A0 job D-035's
+H_cu-unseen needs and D-024 (f)'s 81 did not run.
 
 `r3-diag` writes R3 of `vault/30-results/2026-10-14 C1 diagnosis and improvement candidates.md` (a diagnostic, not a
 lever: its validity and reading rules are D-027's, fixed before any run; `tools/d027_report.py` applies them), only the
@@ -206,6 +216,9 @@ ITX_OUT = {k: f"jobs/itx-{k}.jsonl" for k in ("m1", "m2", "m3", "m4", "m5", "r13
 # D-021 phase 2: the v1 external runs (tiers T1-T5 on cuOpt 26.10, A0) and M6 (the A0 window's lanes)
 EXT_SPLIT = "ext"                                    # pool.EXT_SPLIT: A9's external jobs need prereg-v2 (R33)
 ITX_V1_SEED, ITX_PANEL_SEED, ITX_V1_BUDGET = 2000, 2001, 600.0     # R30, R11
+WCU_SET, WCU_SEED, WCU_BUDGET, WCU_VARIANT = "w-cuopt", 902, 300.0, "wcu"
+REF_SET, REF_SEED, REF_BUDGET, REF_VARIANT = "ref-topup", 903, 3600.0, "ref"   # D-039: PGLib reference top-up
+PA_BUDGET, PA_VARIANT, PA_HARNESS = 300.0, "pa", "ext"   # D-036 § 3-4: part A, T = 300 s, ext (gaps 0, RMM 24, no R12)   # D-036 § 3 / D-021 part A: W_cuOpt labels
 ITX_V1_HARNESS = "itx1"                              # pair.HARNESS_PRESETS: ext + R12's stop + cuOpt killed at the end
 ITX_A9_FROZEN = FROZEN_V2_CONFIG                     # A9's v1 configuration: the C1 freeze, registered with prereg-v2
 ITX_CUOPT = "26.10"                                  # v1's cuOpt (D-019); another version gets its own set and variant
@@ -264,7 +277,10 @@ C1R_SET_PREFIX, C1R_VARIANT, C1R_BUDGET, C1R_SEEDS = "c1r-", "c1r", 120.0, (0, 1
 C1R_A9 = {"ld0": (f"{BACKOFF_BASE}-ld0.yaml", "341267810eed"),               # D-026's adopted default (EA a05af2c732dc)
           "ysync-ld0": (f"{BACKOFF_BASE}-ysync-ld0.yaml", "f345de0ab936")}   # ld0 + D-029's ysync (EA 835c7c5a249c)
 C1R_A6F_HASH = "82a371305f88"                   # A6F@r13x's run hash under ext (and A6F@r3's)
-OPTIONAL =("emphasis", "ablation", "variant", "harness", "position", "priority")
+OPTIONAL =("emphasis", "ablation", "variant", "harness", "position", "priority", "cuopt")
+# `cuopt` (YY.MM): the cuOpt version a job must run on. The pool refuses to start when the interpreter that runs cuOpt
+# has another version installed, and cuopt_run checks it again (--expect-cuopt). Not hashed: the version lives in the
+# variant (`cuopt_tag`), as run ids carry no installed version (D-034).
 
 
 class JobError(ValueError):
@@ -292,6 +308,16 @@ def job(instance: str, set_: str, arm: str, seed: int, budget: float, *, name: s
     except RunError as e:
         raise JobError(str(e)) from None
     return d
+
+
+def _refuse_committed_overwrite(path: str | os.PathLike, force: bool) -> None:
+    """JobError if `path` is an existing file under the repository's jobs/ and not `force`: a committed job file
+    records what was run (D-035: `itx-a0`'s defaults would rewrite D-021's 26.08 A0 files from the new strata)."""
+    p = Path(path).resolve()
+    jobs_dir = (paths.ROOT / "jobs").resolve()
+    if not force and p.exists() and jobs_dir in p.parents:
+        raise JobError(f"{path} exists and is a job file under jobs/ (it records what was run): not overwritten — "
+                       f"give a new --out, or --force to replace it")
 
 
 def write_jobs(jobs: list[dict], path: str | os.PathLike) -> Path:
@@ -856,10 +882,11 @@ def itx_stratum(r) -> str:
 
 def itx_v1(tier: str, cuopt: str = ITX_CUOPT, strata=None, a9_config: str = ITX_A9_FROZEN,
            budget: float = ITX_V1_BUDGET, data: Path | None = None) -> list[dict]:
-    """D-021's v1 external tiers (R31) from datasets/mipfeas_strata.csv: T1 (H_cu unseen, 64), T2 (W-only unseen + the
-    E-sample, 57), T3 (the rest of E unseen + the 15 development instances, 109) — blocks {A9, A6F} at seed 2000 —,
-    T4 (the repeatability panel, 20: {A9, A6F} at seed 2001) and T5 (the panel: live A2F at seed 2000, one arm per
-    block). Every job: 600 s, the `itx1` harness (ext + R12's stop + cuOpt killed at a definitive outcome), split "ext"
+    """D-021's v1 external tiers (R31) from datasets/mipfeas_strata.csv (D-035's counts; 26.08's in brackets): T1
+    (H_cu unseen, 31 [64]), T2 (W-only unseen + the E-sample, 80 [57]), T3 (the rest of E unseen + the 15 development
+    instances, 119 [109]) — blocks {A9, A6F} at seed 2000 —, T4 (the repeatability panel, 15 [20]: {A9, A6F} at seed
+    2001) and T5 (the panel: live A2F at seed 2000, one arm per block). Every job: 600 s, the `itx1` harness (ext +
+    R12's stop + cuOpt killed at a definitive outcome), split "ext"
     (A9's need prereg-v2, R33), variant `v1c<tag>` (e.g. A9@v1c2610), set `itx-t<k>` for cuOpt 26.10 and
     `itx-t<k>-c<tag>` for any other version; A9 on `a9_config`, by default `configs/frozen-v2.yaml` — the C1 freeze,
     registered with prereg-v2 — and a tier with A9 is refused while that file does not exist (no development default:
@@ -890,28 +917,133 @@ def itx_v1(tier: str, cuopt: str = ITX_CUOPT, strata=None, a9_config: str = ITX_
         for arm in arms:
             out.append(job(where[n], set_, arm, seed, budget, name=n, config=a9_config if arm == "A9" else None,
                            stratum=itx_stratum(r), split=EXT_SPLIT, block=f"{n}__s{seed}__{set_}", variant=variant,
-                           harness=ITX_V1_HARNESS))
+                           harness=ITX_V1_HARNESS, cuopt=str(cuopt)))
+    return _sorted(out)
+
+
+def w_cuopt_labels(pool: str | os.PathLike = "datasets/hard_pool.csv", cuopt: str = ITX_CUOPT) -> list[dict]:
+    """D-036 § 3: the W_cuOpt labelling run — A6F (cuOpt alone on footprint F) on every TEST instance of the frozen
+    pool (`pool-v1`), seed 902 (no evaluation seed), T = 300 s, the `ext` harness (D-021 part A: gaps 0, cuOpt RMM 24 GB,
+    no R12), cuOpt `cuopt`, split "label" (pool.LABEL_SPLIT: prereg-v1, clean tree, no EA, no evaluation seed — not the
+    confirmatory "test" gate, which needs E4's frozen-e2), variant `wcu` (own run ids). One arm per block; the pool orders the blocks.
+    A pool with other than 32 test instances is refused (D-002 § 2's quota)."""
+    import pandas as pd
+
+    df = pd.read_csv(paths.resolve(pool))
+    test = df[df["side"] == "test"].sort_values("instance", kind="mergesort")
+    if len(test) != 32:
+        raise JobError(f"{pool}: {len(test)} test instances, the registered pool has 32")
+    out = []
+    for r in test.itertuples(index=False):
+        out.append(job(str(r.path), WCU_SET, "A6F", WCU_SEED, WCU_BUDGET, name=str(r.instance), stratum=str(r.stratum),
+                       split="label", block=f"{r.instance}__s{WCU_SEED}__{WCU_SET}", variant=WCU_VARIANT,
+                       harness=ITX_EXT, cuopt=str(cuopt)))
+    return _sorted(out)
+
+
+D041_SET, D041_SEEDS, D041_BUDGET = "d041-dev", (2001, 2002), 600.0
+D041_INSTANCES = ("supportcase19", "neos-3216931-puriri", "dws008-01", "bab2", "neos-1354092",       # starved in A9
+                  "momentum1", "neos-4722843-widden", "ns1644855", "triptim1")                     # A9 wins
+
+
+def d041_dev(cuopt: str = ITX_CUOPT, smoke: bool = False) -> list[dict]:
+    """D-041 § 4: the two-way development test — the 9 stage-1 instances (exposed; none in part A's 32) x seeds
+    2001 / 2002 x {A10, A10o (config frozen-v2), A6F}, T = 600 s, harness itx1, cuOpt 26.10, split dev, one block of
+    three arms per instance x seed (never split across windows; the pool's Williams rows order the arms). `smoke`:
+    slice 5's GPU smoke instead — glass4 and dws008-01 x {A10, A10o} x seed 0, 120 s, set d041-smoke (review S6; the
+    bad-offer path is probed beside it with tools/probe_cuopt_setsol.py --mode bad on the 26.10 venv)."""
+    src = {j["name"]: j["instance"] for j in (json.loads(l) for l in
+           (paths.ROOT / "jobs" / "itx-t1-stage1.jsonl").read_text().splitlines() if l.strip())}
+    src.setdefault("glass4", "data/miplib/inst/glass4.mps.gz")
+    if smoke:
+        names, seeds, budget, set_, arms = ("glass4", "dws008-01"), (0,), 120.0, "d041-smoke", ("A10", "A10o")
+    else:
+        names, seeds, budget, set_, arms = D041_INSTANCES, D041_SEEDS, D041_BUDGET, D041_SET, ("A10", "A10o", "A6F")
+    out = []
+    for n in names:
+        for sd in seeds:
+            for arm in arms:
+                out.append(job(src[n], set_, arm, sd, budget, name=n, stratum="d041", split="dev",
+                               block=f"{n}__s{sd}__{set_}", variant="d041",
+                               config=FROZEN_V2_CONFIG if arm != "A6F" else None, harness="itx1", cuopt=str(cuopt)))
+    return _sorted(out)
+
+
+def ref_topup(pool: str | os.PathLike = "datasets/hard_pool.csv", cuopt: str = ITX_CUOPT) -> list[dict]:
+    """D-039 (B1, option c): cuOpt alone (A6F), 1 h, seed 903 (no evaluation seed), `ext`, cuOpt 26.10, split "label"
+    (prereg-v1, clean tree, no EA), on the PGLib test instances of the frozen pool; their best checked objective, with
+    the screening and W_cuOpt runs', becomes the frozen reference (tools/part_a_references.py)."""
+    import pandas as pd
+
+    df = pd.read_csv(paths.resolve(pool))
+    rows = df[(df["side"] == "test") & (df["stratum"] == "pglib")].sort_values("instance", kind="mergesort")
+    if len(rows) != 6:
+        raise JobError(f"{pool}: {len(rows)} PGLib test instances, pool-v1 has 6")
+    return _sorted([job(str(r.path), REF_SET, "A6F", REF_SEED, REF_BUDGET, name=str(r.instance), stratum="pglib",
+                        split="label", block=f"{r.instance}__s{REF_SEED}__{REF_SET}", variant=REF_VARIANT,
+                        harness=PA_HARNESS, cuopt=str(cuopt)) for r in rows.itertuples(index=False)])
+
+
+def part_a_look(look: int, pool: str | os.PathLike = "datasets/hard_pool.csv", arms: str = "gpu",
+                a9_config: str = FROZEN_V2_CONFIG, cuopt: str = ITX_CUOPT) -> list[dict]:
+    """D-036 § 3 with D-038: part A's confirmatory jobs for one look. Look 1 = the pool's `look1` test rows (pool-v1,
+    the first 27 of the run order); look 2 = the other test rows. Seeds 1000 / 1001 (CONFIRM_SEEDS), T = 300 s, harness
+    `ext` (R12 not applied), split "test" (the pool's gate: prereg-v2 + frozen-v2), cuOpt `cuopt`, variant `pa`.
+    `arms="gpu"`: blocks {A9 on frozen-v2, A6F} per instance x seed, AB / BA by the block hash (the pool's Williams rows
+    for two arms; never split across windows); `arms="a0"`: A0 (SCIP alone) in its own one-arm blocks for the CPU
+    lanes. Live A2F is not run in look 1 (D-036 § 4). Set `pa-look<k>` / `pa-look<k>-a0`. Every job carries
+    `priority = run_order` (Fable 5.2 review S3): the pool runs the instances in the registered order, so a look cut by a
+    window is always a prefix of it."""
+    import pandas as pd
+
+    if look not in (1, 2):
+        raise JobError("look must be 1 or 2")
+    if arms not in ("gpu", "a0"):
+        raise JobError("arms must be 'gpu' or 'a0'")
+    df = pd.read_csv(paths.resolve(pool))
+    if "look1" not in df.columns:
+        raise JobError(f"{pool} has no look1 column: run `hardset labels` first (D-036 § 3, D-038)")
+    test = df[df["side"] == "test"]
+    if len(test) != 32:
+        raise JobError(f"{pool}: {len(test)} test instances, the registered pool has 32")
+    rows = test[test["look1"].astype(bool) == (look == 1)].sort_values("instance", kind="mergesort")
+    set_ = f"pa-look{look}" + ("-a0" if arms == "a0" else "")
+    labels = ("A0",) if arms == "a0" else ("A9", "A6F")
+    if "A9" in labels and not paths.resolve(a9_config).exists():
+        raise JobError(f"{a9_config} does not exist")
+    out = []
+    for r in rows.itertuples(index=False):
+        for sd in CONFIRM_SEEDS:
+            for arm in labels:
+                out.append(job(str(r.path), set_, arm, sd, PA_BUDGET, name=str(r.instance), stratum=str(r.stratum),
+                               split="test", block=f"{r.instance}__s{sd}__{set_}", variant=PA_VARIANT,
+                               config=a9_config if arm == "A9" else None, harness=PA_HARNESS, cuopt=str(cuopt),
+                               priority=int(r.run_order)))
     return _sorted(out)
 
 
 def v1_stage1_mask(df):
     """D-024 (a), Berk's "Yes, stage it" (2026-10-13 15:5x): v1's external stage 1 = the 20-instance repeatability panel
     plus the H_cu-unseen instances where cuOpt finds no solution (GAMS's cuOpt-GB10 `pt_gams` = 2, `p_cuopt` >=
-    itx_strata.NO_SOLUTION; bnatt400, neos-3216931-puriri, peg-solitaire-a3, supportcase19, supportcase22), the
-    does-not-fit list excluded — 25 on the committed strata table. A boolean mask over a strata table's rows."""
+    itx_strata.NO_SOLUTION), the does-not-fit list excluded. On the 26.08 strata: 25 (the 20-instance panel plus
+    bnatt400, neos-3216931-puriri, peg-solitaire-a3, supportcase19, supportcase22); on D-035's committed table (cuOpt
+    26.10): 15 (the panel, which holds the only one without a solution, supportcase19). A boolean mask over a strata
+    table's rows."""
     from itrea.analysis.itx_strata import NO_SOLUTION
     return df["panel"] | (df["unseen"] & df["H_cu"] & ~df["does_not_fit"] & (df["p_cuopt"] >= NO_SOLUTION))
 
 
 def itx_a0(strata=None, budget: float = ITX_V1_BUDGET, seed: int = ITX_V1_SEED, set_: str = ITX_A0_SET,
-           data: Path | None = None, select: str = "all") -> list[dict]:
+           data: Path | None = None, select: str = "all", instances=None) -> list[dict]:
     """D-021's A0 = SCIP alone on one X925 core (R7), harness-matched to A9's SCIP (the `itx1` harness, R12's stop
     included), 600 s, seed 2000, split "ext" (A0 may run before prereg-v2, R33: only validity is read), label A0@v1, one
     block per instance. `select` "all" (D-021): the 233 minus the does-not-fit list (230), H_cu ∪ W_SCIP unseen first
     (`priority` 0: what the decisions on A0 need — the computed race on H_cu-unseen and A9 vs A0 on W_SCIP-unseen), the
     rest after (priority 1). "d024" (D-024 (f), Berk 2026-10-13 "Yes, 81"): only those 81, v1's stage-1 instances first
     (`v1_stage1_mask`: priority 0, 25) and the other 56 after (priority 1) — the same jobs, so the same run ids, as
-    the 81 of "all". "stage1" (D-024 (f) after "no hint"): only the 25, priority 0. Inside a priority, the pool's
+    the 81 of "all". "stage1" (D-024 (f) after "no hint"): only the 25, priority 0 (26.08 strata; on D-035's: 71, 15
+    and 56). `instances` (names): keep only those of the selection, each job unchanged (priority and stratum as in the
+    selection, so the same run id); a name outside the selection is an error. Inside a priority, the pool's
     seeded order, strata interleaved. CPU-only: run on 4 single-core X925 lanes (`--layout screen --cpu-lanes 4`, or 3
     if M6 says so), both model servers stopped (a harness)."""
     from itrea.analysis.itx_strata import STRATA_CSV, read_strata
@@ -927,6 +1059,14 @@ def itx_a0(strata=None, budget: float = ITX_V1_BUDGET, seed: int = ITX_V1_SEED, 
         rows = rows[decide]
     elif select == "stage1":
         rows = rows[stage1]
+    if instances is not None:
+        want = [str(n) for n in instances]
+        if not want:
+            raise JobError("itx-a0 --instances names no instance")
+        outside = sorted(set(want) - set(rows["name"]))
+        if outside:
+            raise JobError(f"itx-a0 --instances: not in --select {select} (on {strata or STRATA_CSV}): {outside}")
+        rows = rows[rows["name"].isin(set(want))]
     where = _miplib_paths(sorted(rows["name"]), data)
     out = []
     for _, r in rows.sort_values("name").iterrows():
@@ -1084,14 +1224,22 @@ def r3_diag(seeds=R3_SEEDS, budget: float = R3_BUDGET, set_: str = R3_SET, table
     return _sorted(out)
 
 
-def c1r_out(a9: str, set_: str | None = None) -> str:
-    """D-030's job file: jobs/<set>.jsonl, the set defaulting to c1r-<a9> — so `--set S` without `--out` writes
+def c1r_set(a9: str, seeds=C1R_SEEDS, cuopt: str | None = None) -> str:
+    """The default set: c1r-<a9>, + -c<tag> with `cuopt`, + -s<seeds> for seeds other than 0-1 (D-034's stage 2 is
+    c1r-ysync-ld0-c2610-s23), so no other choice of seeds can take a recorded set's name or file."""
+    seeds = tuple(int(s) for s in seeds)
+    return (C1R_SET_PREFIX + a9 + (f"-c{cuopt_tag(cuopt)}" if cuopt is not None else "")
+            + ("" if seeds == tuple(C1R_SEEDS) else "-s" + "".join(map(str, seeds))))
+
+
+def c1r_out(a9: str, set_: str | None = None, cuopt: str | None = None, seeds=C1R_SEEDS) -> str:
+    """D-030's job file: jobs/<set>.jsonl, the set defaulting to `c1r_set` — so `--set S` without `--out` writes
     jobs/S.jsonl and never overwrites the committed jobs/c1r-<a9>.jsonl (whose sha256 D-030 records)."""
-    return f"jobs/{set_ or C1R_SET_PREFIX + a9}.jsonl"
+    return f"jobs/{set_ or c1r_set(a9, seeds, cuopt)}.jsonl"
 
 
 def c1_rerun(a9: str = "ld0", seeds=C1R_SEEDS, budget: float = C1R_BUDGET, set_: str | None = None,
-             tables=INSTANCE_TABLES) -> list[dict]:
+             tables=INSTANCE_TABLES, cuopt: str | None = None) -> list[dict]:
     """D-030: the C1 re-read on the frozen-v2 candidate `a9` — "ld0" (D-026's adopted development default,
     configs/itrea2-dev-rc-3way-ld0.yaml) or "ysync-ld0" (ld0 + D-029's ysync, only if D-029 adopts it and Berk approves
     the combination). D-022's C1 runs again: the 17 development + class-probe instances x {A9@c1r, A6F@c1r} x seeds
@@ -1102,19 +1250,30 @@ def c1_rerun(a9: str = "ld0", seeds=C1R_SEEDS, budget: float = C1R_BUDGET, set_:
     ones (`_alternated`), so each instance runs both orders and the position effect cancels in its seed means (the
     pool's two-arm Williams row, by hash, gives 5 of the 17 instances the same first arm on both seeds); itx-r13 ran
     in Williams order — a stated difference. The A6F jobs of the two candidates' files are the same jobs, so their
-    run ids coincide: only one of the two files runs (D-030). The run hashes are pinned (C1R_A9, C1R_A6F_HASH)."""
+    run ids coincide: only one of the two files runs (D-030). The run hashes are pinned (C1R_A9, C1R_A6F_HASH).
+
+    `cuopt` (D-034): the same jobs on another cuOpt version, e.g. "26.10" -> variant `c1rc2610` (labels A9@c1rc2610,
+    A6F@c1rc2610, so the run ids differ from the 26.08 runs'), set `c1r-<a9>-c2610` by default, and the job field
+    `cuopt` the pool and runner check against the installed cuOpt. The run hashes stay the pinned ones: the version is
+    in the label, not in the hash."""
     from itrea.experiments.pair import run_hash
     if a9 not in C1R_A9:
         raise JobError(f"c1r-rerun --a9: one of {', '.join(C1R_A9)} (D-030's candidates), not {a9!r}")
     config, a9_hash = C1R_A9[a9]
-    set_ = set_ or C1R_SET_PREFIX + a9
+    seeds = tuple(int(s) for s in seeds)
+    if len(set(seeds)) != len(seeds):
+        raise JobError(f"c1r-rerun: repeated seed in {seeds}")
+    variant, extra = C1R_VARIANT, {}
+    if cuopt is not None:
+        variant, extra = f"{C1R_VARIANT}c{cuopt_tag(cuopt)}", dict(cuopt=str(cuopt))
+    set_ = set_ or c1r_set(a9, seeds, cuopt)
     names = development_names(tables)
     where = instance_paths(names, tables)
     out = []
     for n in names:
         for seed in seeds:
-            common = dict(name=n, stratum=set_, split="dev", block=f"{n}__s{int(seed)}__{set_}", variant=C1R_VARIANT,
-                          harness=ITX_EXT)
+            common = dict(name=n, stratum=set_, split="dev", block=f"{n}__s{int(seed)}__{set_}", variant=variant,
+                          harness=ITX_EXT, **extra)
             out += _alternated(seed, job(where[n], set_, "A6F", seed, budget, config=None, **common),
                                job(where[n], set_, "A9", seed, budget, config=config, **common))
     for j in out:
@@ -1165,6 +1324,16 @@ def main(argv=None) -> int:
         p.add_argument("--config")
         p.add_argument("--budget", type=float, default=300.0)
     e4.add_argument("--budget", type=float, default=E4_MAX_BUDGET)
+    dd = sub.add_parser("d041", help="D-041: two-way development test (9 x seeds 2001/2002 x {A10, A10o, A6F}) or --smoke")
+    dd.add_argument("--smoke", action="store_true")
+    rt = sub.add_parser("ref-topup", help="D-039: A6F 1 h seed 903 on the 6 PGLib test instances (reference top-up)")
+    rt.add_argument("--pool", default="datasets/hard_pool.csv")
+    pa = sub.add_parser("part-a", help="D-036 / D-038: part A confirmatory jobs of one look ({A9, A6F} or A0)")
+    pa.add_argument("--look", type=int, required=True, choices=(1, 2))
+    pa.add_argument("--arms", default="gpu", choices=("gpu", "a0"))
+    pa.add_argument("--pool", default="datasets/hard_pool.csv")
+    wc = sub.add_parser("w-cuopt", help="D-036 § 3: W_cuOpt labels, A6F seed 902 x 300 s on the 32 test instances")
+    wc.add_argument("--pool", default="datasets/hard_pool.csv")
     sm = sub.add_parser("smoke")
     sm.add_argument("--instance", nargs="+", required=True)
     sm.add_argument("--arms", default="A0")
@@ -1176,7 +1345,7 @@ def main(argv=None) -> int:
     b1 = sub.add_parser("backoff1", help="D-018 stage 1: A9@bo1s (shadow control) vs A9@bo1 + A6 (42 runs per seed)")
     b1.add_argument("--budget", type=float, default=BACKOFF1_BUDGET)
     b1.add_argument("--seeds", default="0,1", help="comma-separated (one window per seed: 0, then 1)")
-    for p in (s1, s2, e1, e4, cf, sm, b0, b1):
+    for p in (s1, s2, e1, e4, cf, sm, b0, b1, wc, pa, rt, dd):
         p.add_argument("--out", required=True, type=Path)
     b2 = sub.add_parser("backoff2", help="D-023 (amended 2026-10-13): A9@boY (phase Y only) vs A9@bo1s + A6F under "
                                          "D-022's harness on its 11 instances (33 runs per seed)")
@@ -1210,22 +1379,34 @@ def main(argv=None) -> int:
     itx_help.update({
         "a0": "D-021 A0 (SCIP alone, itx1 harness): the 233 minus the does-not-fit list x 600 s, seed 2000, H_cu ∪ "
               "W_SCIP unseen first (230 runs; 4 CPU lanes: --layout screen --cpu-lanes 4); --select d024: only "
-              "those 81, v1's stage-1 25 first (D-024 (f)); --select stage1: the 25",
+              "those (71 on D-035's strata; 81 on 26.08's), v1's stage-1 first (15; 25 on 26.08) (D-024 (f)); "
+              "--select stage1: those 15 (25); --instances: only the named ones; never overwrites an existing "
+              "file under jobs/ without --force",
         "m6": "D-021 M6: 14 development loads x 600 s + 3 measured x 60 s beside 3 busy lanes (17 runs; "
               "--layout screen --cpu-lanes 4)",
         "m6a": "D-021 M6's reference: the 3 measured instances x 60 s alone (3 runs; --layout screen --cpu-lanes 1)"})
     itx = {k: sub.add_parser(f"itx-{k}", help=h) for k, h in itx_help.items()}
     for k, p in itx.items():
         p.add_argument("--out", type=Path, default=None if k == "a0" else paths.ROOT / ITX_OUT[k],
-                       help=f"default {ITX_OUT[k]}" + (" (--select d024: jobs/itx-a0-81.jsonl, stage1: "
-                                                      "jobs/itx-a0-25.jsonl)" if k == "a0" else ""))
+                       help=f"default {ITX_OUT[k]}" + (" (--select d024: jobs/itx-a0-81.jsonl; --select stage1 "
+                                                      "and --instances need an explicit --out; the committed files "
+                                                      "are D-021's 26.08 selection and are not overwritten without "
+                                                      "--force: give a new --out)" if k == "a0" else ""))
         if k in ("m3", "m4", "m5", "a0"):
             p.add_argument("--data", type=Path, default=paths.DATA)
         if k == "a0":
-            p.add_argument("--strata", type=Path, default=None, help="default datasets/mipfeas_strata.csv")
+            p.add_argument("--strata", type=Path, default=None,
+                           help="default datasets/mipfeas_strata.csv (D-035); the committed job files were written "
+                                "from datasets/mipfeas_strata_2608.csv")
             p.add_argument("--select", choices=tuple(ITX_A0_SELECT), default="all",
-                           help="all: the 230 (D-021), H_cu ∪ W_SCIP unseen first; d024: only those 81, v1's stage-1 "
-                                "25 first (D-024 (f), Berk 2026-10-13); stage1: only the 25 (D-024 (f), no hint)")
+                           help="all: the 230 (D-021), H_cu ∪ W_SCIP unseen first (71 on D-035's strata, 81 on "
+                                "26.08's); d024: only those 71 (81), v1's stage-1 15 (25) first (D-024 (f), Berk "
+                                "2026-10-13); stage1: only the 15 (25) (D-024 (f), no hint)")
+            p.add_argument("--instances", default=None,
+                           help="comma-separated: keep only these instances of the selection (same jobs and run ids), "
+                                "e.g. an A0 run a reading lacks")
+            p.add_argument("--force", action="store_true",
+                           help="overwrite an existing job file under jobs/ (the committed files record what A0 ran)")
     r1 = sub.add_parser("r1-bsync", help="R1 (D-025): 5 instances x seeds 0-1 x {A9@<variant>, A9@r1ctl = the "
                                          "same-day development default}, ext, 120 s (20 runs)")
     r1.add_argument("--control", required=True, choices=tuple(R1_CONTROLS),
@@ -1271,7 +1452,10 @@ def main(argv=None) -> int:
     c1r.add_argument("--a9", required=True, choices=tuple(C1R_A9),
                      help="the candidate: ld0 (D-026's adopted default) or ysync-ld0 (ld0 + D-029's ysync; only if "
                           "D-029 adopts it and Berk approves the combination)")
-    c1r.add_argument("--set", dest="set_", default=None, help="default c1r-<a9>")
+    c1r.add_argument("--set", dest="set_", default=None, help="default c1r-<a9> (c1r-<a9>-c<tag> with --cuopt)")
+    c1r.add_argument("--cuopt", default=None, help="D-034: the cuOpt version (YY.MM, e.g. 26.10): variant c1rc<tag>, "
+                                                   "job field cuopt; default: none (D-030's jobs, cuOpt 26.08)")
+    c1r.add_argument("--seeds", default=",".join(map(str, C1R_SEEDS)), help="comma-separated (default 0,1)")
     c1r.add_argument("--out", type=Path, default=None, help="default jobs/<set>.jsonl (jobs/c1r-<a9>.jsonl without "
                                                             "--set)")
     a = ap.parse_args(argv)
@@ -1287,6 +1471,14 @@ def main(argv=None) -> int:
             jobs = e1_jobs(read_pool(a.pool, "tuning"), a.config, a.budget)
         elif a.cmd == "e4":
             jobs = e4_jobs(read_pool(a.pool, "tuning"), a.configs, a.default_config, a.budget)
+        elif a.cmd == "d041":
+            jobs = d041_dev(smoke=a.smoke)
+        elif a.cmd == "ref-topup":
+            jobs = ref_topup(a.pool)
+        elif a.cmd == "part-a":
+            jobs = part_a_look(a.look, a.pool, a.arms)
+        elif a.cmd == "w-cuopt":
+            jobs = w_cuopt_labels(a.pool)
         elif a.cmd == "confirm":
             jobs = confirmatory(read_pool(a.pool, "test"), a.config, tuple(x for x in a.arms.split(",") if x),
                                 tuple(int(x) for x in a.seeds.split(",")), a.budget, emphasis=a.emphasis,
@@ -1317,8 +1509,14 @@ def main(argv=None) -> int:
         elif a.cmd == "itx-r13":
             jobs = itx_r13()
         elif a.cmd == "itx-a0":
-            jobs = itx_a0(a.strata, data=a.data, select=a.select)
+            inst = None if a.instances is None else [x.strip() for x in a.instances.split(",") if x.strip()]
+            jobs = itx_a0(a.strata, data=a.data, select=a.select, instances=inst)
+            if a.out is None and (a.select == "stage1" or inst is not None):
+                # jobs/itx-a0-25.jsonl names D-024 (f)'s 26.08 count (15 on D-035's strata); a subset needs its own name
+                raise JobError(f"itx-a0 --select {a.select}" + (" --instances" if inst is not None else "")
+                               + " needs an explicit --out")
             a.out = a.out or paths.ROOT / ITX_A0_SELECT[a.select]
+            _refuse_committed_overwrite(a.out, a.force)
         elif a.cmd == "itx-m6":
             jobs = itx_m6()
         elif a.cmd == "itx-m6a":
@@ -1335,8 +1533,9 @@ def main(argv=None) -> int:
         elif a.cmd == "r3-diag":
             jobs = r3_diag()
         elif a.cmd == "c1r-rerun":
-            jobs = c1_rerun(a.a9, set_=a.set_)
-            a.out = a.out or paths.ROOT / c1r_out(a.a9, a.set_)
+            seeds = tuple(int(x) for x in a.seeds.split(","))
+            jobs = c1_rerun(a.a9, seeds=seeds, set_=a.set_, cuopt=a.cuopt)
+            a.out = a.out or paths.ROOT / c1r_out(a.a9, a.set_, a.cuopt, seeds)
         else:
             jobs = smoke(a.instance, tuple(a.arms.split(",")), budget=a.budget, config=a.config)
     except (JobError, OSError, KeyError, ValueError) as e:

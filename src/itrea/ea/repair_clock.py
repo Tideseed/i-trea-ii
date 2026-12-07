@@ -116,6 +116,8 @@ class RepairClock:
         self.heff = np.zeros(L, np.int64)             # calls by H_eff (largest lane step count): smallest level >= it
         self.g: dict | None = None
         self._since = self._fresh_since()
+        self.nogain = 0                               # D-048 R4: consecutive post generations without material gain
+        self.selfstop_steps: deque = deque(maxlen=4096)   # steps of lanes that stopped by themselves (not at a horizon)
 
     # ------------------------------------------------------------------------------------------------- labels
     def label(self, level: int):
@@ -204,6 +206,9 @@ class RepairClock:
             t, obs = self._call_times(profile, steps, status)
         heff = int(steps.max()) if k else 0
         cut = bool(k and np.any(status == ST_HORIZON))
+        if not pinned and k:
+            ss = steps[(status != ST_HORIZON) & (status != 0)]
+            self.selfstop_steps.extend(int(v) for v in ss[:512])
         top = None if not good.size else [int(steps[good[np.argmax(dg[good])]]), float(dg[good].max())]
         lanes = np.flatnonzero(beat)
         order = lanes[np.argsort(-dg[lanes], kind="stable")][:LANE_GAINS]
@@ -323,6 +328,8 @@ class RepairClock:
                 self._since["probes"] += 1
             self.cap_hits_would += int(would_cap_hit)
             self.gens_post += 1
+            gm = gain[m]
+            self.nogain = self.nogain + 1 if (gm.size == 0 or not np.any(gm > 0)) else 0
             prev = self.cur
             self.cur = self._choose()
             switched = self.cur != prev
@@ -371,6 +378,18 @@ class RepairClock:
         rate = self.rates()
         elig = (self.n >= c.min_gens) & (self.events >= c.min_events) & (self.G > 0)
         if not elig.any():
+            if c.no_gain == "descend" and self.nogain >= c.min_gens and self.H:   # D-048 R4
+                floor = max(0, int(np.searchsorted(self.H, 128)))                  # 2^7 (or the lowest level)
+                if self.cur == self.NONE:
+                    med = float(np.median(self.selfstop_steps)) if self.selfstop_steps else 1024.0
+                    below = [j for j, h in enumerate(self.H) if h < med]
+                    j = max(below) if below else floor
+                    self.nogain = 0
+                    return max(j, floor)
+                if self.nogain >= c.min_gens and self.cur > floor:
+                    self.nogain = 0
+                    return self.cur - 1
+                return self.cur
             return self.NONE                                 # no evidence: the configured repair
         best = float(rate[elig].max())
         j = int(np.flatnonzero(elig & (rate == best)).max())   # the deeper level on a tie

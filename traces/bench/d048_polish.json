@@ -1,0 +1,132 @@
+{
+ "instance": "bts4-cta",
+ "warm_file": "datasets/d047_warm/bts4-cta__s3002.sol.json.gz",
+ "n_rows_in_file": 256,
+ "best_checked_row": 1,
+ "rows_better_but_failing_check": [
+  [
+   0,
+   762291.5864188243
+  ]
+ ],
+ "n_ints": 2260,
+ "n_cont": 73140,
+ "cuopt_reference_value": 762986.0,
+ "incumbent": {
+  "objective_c_x": 762985.9831043583,
+  "checked_ok": true,
+  "checked_feasible": true,
+  "checked_value": 762985.9831043576,
+  "max_abs_row_violation": 9.931406190176462e-07,
+  "max_abs_bound_violation": 0.0,
+  "worst_row_rel": 9.931406190176462e-07,
+  "n_viol_rows": 0,
+  "reason": ""
+ },
+ "hs_version": "1.15.1",
+ "limit_s": 300.0,
+ "variants": {
+  "a_cold_simplex": {
+   "status": "Optimal",
+   "seconds": 12.352,
+   "iterations": 50183,
+   "ipm_iterations": 0,
+   "primal_feasible_solution": true,
+   "objective": 762985.4811411952,
+   "checked": {
+    "ok": true,
+    "feasible": true,
+    "obj": 762985.481141193,
+    "worst_row_rel": 8.448103328007051e-16,
+    "worst_bound": 0.0,
+    "worst_int": 0.0,
+    "reason": ""
+   },
+   "checked_value": 762985.481141193
+  },
+  "b_warm_from_relaxation": {
+   "status": "Optimal",
+   "seconds": 25.264,
+   "iterations": 49136,
+   "ipm_iterations": 0,
+   "primal_feasible_solution": true,
+   "objective": 762985.4811411948,
+   "checked": {
+    "ok": true,
+    "feasible": true,
+    "obj": 762985.4811411932,
+    "worst_row_rel": 1.468096477719172e-14,
+    "worst_bound": 1.289246487345963e-14,
+    "worst_int": 0.0,
+    "reason": ""
+   },
+   "checked_value": 762985.4811411932,
+   "relaxation": {
+    "status": "Optimal",
+    "seconds": 0.634,
+    "iterations": 5463,
+    "objective": 33524.6376059415
+   },
+   "set_basis_ok": "HighsStatus.kOk",
+   "total_seconds_incl_relaxation": 25.898
+  },
+  "c_ipm": {
+   "status": "Optimal",
+   "seconds": 14.692,
+   "iterations": 0,
+   "ipm_iterations": 55,
+   "primal_feasible_solution": true,
+   "objective": 762985.4811411957,
+   "checked": {
+    "ok": true,
+    "feasible": true,
+    "obj": 762985.4811411931,
+    "worst_row_rel": 1.4224732503009818e-15,
+    "worst_bound": 0.0,
+    "worst_int": 0.0,
+    "reason": ""
+   },
+   "checked_value": 762985.4811411931
+  },
+  "d_worker_path": {
+   "stages": [
+    {
+     "status": "Time limit reached",
+     "seconds": 10.005,
+     "iterations": 46024,
+     "ipm_iterations": 0,
+     "primal_feasible_solution": false,
+     "objective": null,
+     "stage": "priming_10s",
+     "limit_s": 10.0
+    },
+    {
+     "status": "Optimal",
+     "seconds": 12.409,
+     "iterations": 50183,
+     "ipm_iterations": 0,
+     "primal_feasible_solution": true,
+     "objective": 762985.4811411952,
+     "checked": {
+      "ok": true,
+      "feasible": true,
+      "obj": 762985.481141193,
+      "worst_row_rel": 8.448103328007051e-16,
+      "worst_bound": 0.0,
+      "worst_int": 0.0,
+      "reason": ""
+     },
+     "checked_value": 762985.481141193,
+     "stage": "second_solve_same_row",
+     "limit_s": 300.0
+    }
+   ],
+   "status": "Optimal",
+   "seconds": 12.409,
+   "objective": 762985.4811411952,
+   "checked_value": 762985.481141193,
+   "total_seconds": 22.414
+  }
+ },
+ "wall_s": 81.0
+}

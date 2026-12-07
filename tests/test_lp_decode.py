@@ -1599,3 +1599,24 @@ def test_cupy_cold_cache_compiles_the_decode_path_before_the_clock(tmp_path):
         assert any(e["what"] == "result" and e["kept"] >= 1 for e in ev), (name, "never reached")
         assert s["lpd_entered"] >= 1 and s["lp_decode"]["state"] != "failed", (name, s["lp_decode"])
         assert s["compiled_on_clock"] is False and s["cupy_cache"]["new_after_t0"] == [], (name, s["cupy_cache"])
+
+
+@pytest.mark.solver
+def test_d048_cold_escalate_does_not_cache_time_outs(files):
+    """D-048 step 0: with hooks cold_escalate, a priming time-out is not remembered (the same row is solved again, not
+    answered CACHED) and the cold limit escalates x3 (capped at 60 s); without it the time-out is cached."""
+    path, prob = files["gen"]
+    rs = np.random.default_rng(11)
+    A = rs.integers(0, 2, size=30).astype(np.int8)
+    A[0] = 1
+    with _decoder(path, prob, time_limit=5.0, cold_limit=10.0, hooks={"cold_limits": [0.0], "cold_escalate": True}) as dec:
+        _wait(dec)
+        r1 = _solve(dec, [A])
+        assert r1["status"][0] == "Time limit reached"
+        r2 = _solve(dec, [A])
+        assert L.CODE_NAMES[r2["codes"][0]] == "ok" and r2["limit"][0] == 30.0      # re-solved, escalated limit
+    with _decoder(path, prob, time_limit=5.0, cold_limit=10.0, hooks={"cold_limits": [0.0]}) as dec:
+        _wait(dec)
+        _solve(dec, [A])
+        r2 = _solve(dec, [A])
+        assert L.CODE_NAMES[r2["codes"][0]] == "cached"                              # the old behaviour

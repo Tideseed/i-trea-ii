@@ -217,8 +217,11 @@ def test_itx_job_files_are_the_writers_output(tmp_path, k):
     """jobs/itx-*.jsonl (D-021 phase 1) are exactly what `make-jobs itx-*` writes (skipped without the instances)."""
     from itrea import paths
     _skip_without_miplib()
+    from itrea.analysis.itx_strata import STRATA_CSV_2608
     out = tmp_path / f"{k}.jsonl"
-    assert mj.main([f"itx-{k}", "--out", str(out)]) == 0
+    # jobs/itx-a0.jsonl was written (and run) from D-021's 26.08 strata table, kept as datasets/mipfeas_strata_2608.csv
+    extra = ["--strata", str(STRATA_CSV_2608)] if k == "a0" else []
+    assert mj.main([f"itx-{k}", "--out", str(out)] + extra) == 0
     assert out.read_bytes() == (paths.ROOT / mj.ITX_OUT[k]).read_bytes(), k
 
 
@@ -302,8 +305,8 @@ def _strata_data(root):
 
 
 def test_itx_v1_tiers(tmp_path):
-    """D-021 phase 2's tier writer on the committed strata: T1 64 / T2 57 / T3 109 blocks of {A9, A6F} at seed 2000,
-    T4 the 20 panel blocks at 2001, T5 live A2F on the panel at 2000 (one arm per block); the itx1 harness, 600 s,
+    """D-021 phase 2's tier writer on the committed strata (D-035): T1 31 / T2 80 / T3 119 blocks of {A9, A6F} at seed
+    2000, T4 the 15 panel blocks at 2001, T5 live A2F on the panel at 2000 (one arm per block); the itx1 harness, 600 s,
     split ext; the cuOpt version in the variant (and in the set unless 26.10), so a 26.08 and a 26.10 run never share
     an id; AB / BA by the block hash; the does-not-fit list in no tier."""
     from itrea.analysis.itx_strata import DOES_NOT_FIT
@@ -314,7 +317,7 @@ def test_itx_v1_tiers(tmp_path):
     tiers = {t: mj.itx_v1(t, a9_config=cfg, data=data) for t in mj.ITX_TIERS}
     blocks = {t: make_blocks(v) for t, v in tiers.items()}
     assert {t: (len(v), len(blocks[t])) for t, v in tiers.items()} == \
-        dict(T1=(128, 64), T2=(114, 57), T3=(218, 109), T4=(40, 20), T5=(20, 20))
+        dict(T1=(62, 31), T2=(160, 80), T3=(238, 119), T4=(30, 15), T5=(15, 15))
     every = [j for v in tiers.values() for j in v]
     assert {j["harness"] for j in every} == {"itx1"} and {j["split"] for j in every} == {"ext"}
     assert {j["budget"] for j in every} == {600.0} and {j["variant"] for j in every} == {"v1c2610"}
@@ -329,13 +332,13 @@ def test_itx_v1_tiers(tmp_path):
     assert {j["name"] for j in tiers["T4"]} == {j["name"] for j in tiers["T5"]}
     first = [b.runs[0].label.split("@")[0] for b in blocks["T1"] + blocks["T2"] + blocks["T3"]]
     assert 0.35 < first.count("A9") / len(first) < 0.65                           # AB / BA by the block hash
-    assert len(order_blocks(blocks["T2"])) == 57 and \
+    assert len(order_blocks(blocks["T2"])) == 80 and \
         len({b.stratum for b in blocks["T2"]}) == 5                               # W-only + 4 E quartiles
     ids = [pair.run_id_for(j) for j in every]
     old = mj.itx_v1("T1", cuopt="26.08", a9_config=cfg, data=data)
     assert {j["set"] for j in old} == {"itx-t1-c2608"} and {j["variant"] for j in old} == {"v1c2608"}
     ids_old = [pair.run_id_for(j) for j in old]
-    assert len(set(ids)) == len(ids) == 520 and not set(ids) & set(ids_old)
+    assert len(set(ids)) == len(ids) == 505 and not set(ids) & set(ids_old)
     assert mj.cuopt_tag("26.10") == "2610"
     with pytest.raises(mj.JobError, match="YY.MM"):
         mj.cuopt_tag("26.1")
@@ -347,7 +350,7 @@ def test_itx_v1_tiers(tmp_path):
         for t in ("T1", "T2", "T3", "T4"):
             with pytest.raises(mj.JobError, match="frozen-v2.yaml does not exist"):
                 mj.itx_v1(t, data=data)
-        assert len(mj.itx_v1("T5", data=data)) == 20
+        assert len(mj.itx_v1("T5", data=data)) == 15
         assert mj.main(["itx-v1", "--tier", "T1", "--data", str(data), "--out", str(tmp_path / "t1.jsonl")]) == 2
     with pytest.raises(mj.JobError, match="does not exist"):
         mj.itx_v1("T1", a9_config="configs/nothere.yaml", data=data)
@@ -357,12 +360,13 @@ def test_itx_v1_tiers(tmp_path):
     out = tmp_path / "t4.jsonl"
     assert mj.main(["itx-v1", "--tier", "T4", "--cuopt", "26.08", "--a9-config", cfg, "--data", str(data), "--out",
                     str(out)]) == 0
-    assert len(out.read_text().splitlines()) == 40
+    assert len(out.read_text().splitlines()) == 30
 
 
 def test_itx_a0_and_m6(tmp_path):
-    """A0 on the 233 minus the list (230) under itx1 at seed 2000, H_cu ∪ W_SCIP unseen first (priority 0: 81, then
-    149); M6: 3 loads, then the 3 measured runs, then 11 loads (priorities 0 / 1 / 2), and its 3 runs alone."""
+    """A0 on the 233 minus the list (230) under itx1 at seed 2000, H_cu ∪ W_SCIP unseen first (priority 0: 71 on
+    D-035's strata (81 on 26.08's), then 159); M6: 3 loads, then the 3 measured runs, then 11 loads (priorities
+    0 / 1 / 2), and its 3 runs alone."""
     from itrea.analysis.itx_strata import DOES_NOT_FIT, read_strata
     from itrea.experiments import pair
     from itrea.experiments.pool import order_blocks
@@ -374,9 +378,9 @@ def test_itx_a0_and_m6(tmp_path):
         {("A0", "v1", 2000, 600.0, "itx1", "ext", "itx-a0")}
     p0 = {j["name"] for j in a0 if j["priority"] == 0}
     want = {n for n, r in df.iterrows() if r["unseen"] and (r["H_cu"] or r["W_SCIP"]) and not r["does_not_fit"]}
-    assert p0 == want and len(p0) == 81 and sum(j["priority"] == 1 for j in a0) == 149
+    assert p0 == want and len(p0) == 71 and sum(j["priority"] == 1 for j in a0) == 159
     order = order_blocks(make_blocks(a0))
-    assert [b.priority for b in order] == [0] * 81 + [1] * 149
+    assert [b.priority for b in order] == [0] * 71 + [1] * 159
     assert pair.job_budget(a0[0]).need_gb == 29.0                                   # 9 GiB SCIP + the 20 GB reserve
     m6, m6a = mj.itx_m6(), mj.itx_m6a()
     assert len(m6) == 17 and len(m6a) == 3 and {j["harness"] for j in m6 + m6a} == {"ext"}
@@ -391,29 +395,29 @@ def test_itx_a0_and_m6(tmp_path):
 
 
 def test_itx_a0_d024_selection(tmp_path):
-    """D-024 (f) (Berk 2026-10-13: "Yes, 81"): `itx-a0 --select d024` = only H_cu ∪ W_SCIP unseen (81), v1's stage-1
-    instances first — priority 0: the 20-instance panel + the 5 H_cu-unseen instances where cuOpt finds no solution
-    (D-024 (a)), priority 1: the other 56 — the same jobs (so run ids) as those 81 lines of the 230; `--select stage1`
-    the 25 alone; the 230 unchanged."""
+    """D-024 (f) (Berk 2026-10-13: "Yes, 81", on the 26.08 strata): `itx-a0 --select d024` = only H_cu ∪ W_SCIP unseen
+    (71 on D-035's strata), v1's stage-1 instances first — priority 0: the 15-instance panel, which holds the only
+    H_cu-unseen instance where cuOpt 26.10 finds no solution (supportcase19; D-024 (a)), priority 1: the other 56 — the
+    same jobs (so run ids) as those 71 lines of the 230; `--select stage1` the 15 alone; the 230 unchanged."""
     from itrea.analysis.itx_strata import read_strata
     from itrea.experiments import pair
     from itrea.experiments.pool import order_blocks
     data = _strata_data(tmp_path / "data")
     df = read_strata()
     st1 = set(df[mj.v1_stage1_mask(df)]["name"])
-    five = {"bnatt400", "neos-3216931-puriri", "peg-solitaire-a3", "supportcase19", "supportcase22"}
-    assert len(st1) == 25 and five <= st1 and st1 - five == set(df[df["panel"]]["name"])
+    nosol = set(df[df["unseen"] & df["H_cu"] & ~df["does_not_fit"] & (df["p_cuopt"] >= 2.0)]["name"])
+    assert nosol == {"supportcase19"} and len(st1) == 15 and st1 == set(df[df["panel"]]["name"]) | nosol
     every = mj.itx_a0(data=data)
     a81 = mj.itx_a0(data=data, select="d024")
-    assert len(a81) == 81 and {j["priority"] for j in every if j["name"] in {x["name"] for x in a81}} == {0}
+    assert len(a81) == 71 and {j["priority"] for j in every if j["name"] in {x["name"] for x in a81}} == {0}
     assert [{k: v for k, v in j.items() if k != "priority"} for j in a81] == \
         [{k: v for k, v in j.items() if k != "priority"} for j in every if j["priority"] == 0]
     assert {j["name"] for j in a81 if j["priority"] == 0} == st1 and sum(j["priority"] == 1 for j in a81) == 56
-    assert [b.priority for b in order_blocks(make_blocks(a81))] == [0] * 25 + [1] * 56
+    assert [b.priority for b in order_blocks(make_blocks(a81))] == [0] * 15 + [1] * 56
     assert {pair.run_id_for(j) for j in a81} == {pair.run_id_for(j) for j in every if j["priority"] == 0}
     a25 = mj.itx_a0(data=data, select="stage1")
     assert {j["name"] for j in a25} == st1 and {j["priority"] for j in a25} == {0}
-    assert len(every) == 230 and sum(j["priority"] == 0 for j in every) == 81            # "all" unchanged
+    assert len(every) == 230 and sum(j["priority"] == 0 for j in every) == 71            # "all" unchanged
     with pytest.raises(mj.JobError, match="select"):
         mj.itx_a0(data=data, select="81")
     out = tmp_path / "a81.jsonl"
@@ -422,14 +426,79 @@ def test_itx_a0_d024_selection(tmp_path):
     assert mj.ITX_A0_SELECT["d024"] == "jobs/itx-a0-81.jsonl" and "a0-81" not in mj.ITX_OUT
 
 
+def test_v1_stage1_mask_keeps_the_no_solution_clause():
+    """Review tests-4: v1's stage 1 = the panel plus the H_cu-unseen instances where GAMS's cuOpt found no solution
+    (does-not-fit excluded). On D-035's table that clause adds nothing (its one such instance, supportcase19, is in the
+    panel), so it is pinned on D-021's 26.08 table (committed, no instances needed: 25 = the 20-instance panel + 5) and
+    on a synthetic frame."""
+    import pandas as pd
+    from itrea.analysis.itx_strata import STRATA_CSV_2608, read_strata
+    df8 = read_strata(STRATA_CSV_2608)
+    st1 = set(df8[mj.v1_stage1_mask(df8)]["name"])
+    five = {"bnatt400", "neos-3216931-puriri", "peg-solitaire-a3", "supportcase19", "supportcase22"}
+    assert len(st1) == 25 and five <= st1 and st1 - five == set(df8[df8["panel"]]["name"]) and \
+        len(st1 - five) == 20
+    assert {"bnatt400", "supportcase22"} & set(df8[df8["panel"]]["name"]) == set()      # only the clause brings them
+    f = pd.DataFrame(dict(name=["pan", "nosol", "nosol_nofit", "nosol_dev", "weak", "nosol_E"],
+                          panel=[True, False, False, False, False, False],
+                          unseen=[True, True, True, False, True, True],
+                          H_cu=[True, True, True, True, True, False],
+                          does_not_fit=[False, False, True, False, False, False],
+                          p_cuopt=[0.3, 2.0, 2.0, 2.0, 0.3, 2.0]))
+    assert f.loc[mj.v1_stage1_mask(f), "name"].tolist() == ["pan", "nosol"]
+    df = read_strata()
+    assert set(df[mj.v1_stage1_mask(df)]["name"]) == set(df[df["panel"]]["name"]) and int(df["panel"].sum()) == 15
+
+
+def test_itx_a0_never_overwrites_a_committed_job_file_and_writes_named_instances(tmp_path, monkeypatch):
+    """Review consumers-2 / determinism-2 and consumers-1: `make-jobs itx-a0` refuses to overwrite an existing file
+    under jobs/ (its default --out included: the committed files record D-021's 26.08 selection, which A0 ran) unless
+    --force; `--instances` keeps only the named instances of the selection, each job unchanged (so the same run id) —
+    e.g. map16715-04, new to H_cu-unseen under D-035 and never run by A0. Run under a scratch repository root, so a
+    broken guard cannot touch the real jobs/."""
+    from itrea.experiments import pair
+    real = paths.ROOT
+    committed = [json.loads(x) for x in (real / "jobs" / "itx-a0.jsonl").read_text().splitlines()]
+    data = _strata_data(tmp_path / "data")
+    root = tmp_path / "repo"
+    (root / "jobs").mkdir(parents=True)
+    monkeypatch.setattr(paths, "ROOT", root)
+    for f in ("itx-a0.jsonl", "itx-a0-81.jsonl"):
+        (root / "jobs" / f).write_text("sentinel\n")
+    base = ["itx-a0", "--data", str(data)]
+    assert mj.main(base) == 2                                                   # default --out: jobs/itx-a0.jsonl
+    assert mj.main(base + ["--select", "d024"]) == 2                            # jobs/itx-a0-81.jsonl
+    assert mj.main(base + ["--out", str(root / "jobs" / "itx-a0-81.jsonl")]) == 2    # an explicit existing one too
+    assert all((root / "jobs" / f).read_text() == "sentinel\n" for f in ("itx-a0.jsonl", "itx-a0-81.jsonl"))
+    assert mj.main(base + ["--select", "d024", "--force"]) == 0                 # --force replaces it
+    assert len((root / "jobs" / "itx-a0-81.jsonl").read_text().splitlines()) == 71
+    out = root / "jobs" / "itx-a0-map16715-04.jsonl"                            # a new file under jobs/ is fine
+    assert mj.main(base + ["--select", "d024", "--instances", "map16715-04", "--out", str(out)]) == 0
+    one = [json.loads(x) for x in out.read_text().splitlines()]
+    old = [j for j in committed if j["name"] == "map16715-04"]
+    assert len(one) == 1 == len(old) and one[0]["name"] == "map16715-04"
+    keep = lambda j: {k: v for k, v in j.items() if k not in ("instance", "stratum", "priority")}   # noqa: E731
+    assert keep(one[0]) == keep(old[0])
+    assert pair.run_id_for(one[0]) == pair.run_id_for(old[0]) == "map16715-04__A0@v1__s2000__600s__ccaa8af273ca"
+    assert mj.main(base + ["--select", "d024", "--instances", "map16715-04,nw04", "--out", str(tmp_path / "x")]) == 2
+    assert mj.main(base + ["--select", "d024", "--instances", "map16715-04"]) == 2     # a subset needs its own --out
+    assert mj.main(base + ["--select", "stage1"]) == 2                     # itx-a0-25.jsonl: 26.08's name, needs --out
+    assert not (root / "jobs" / "itx-a0-25.jsonl").exists()
+    with pytest.raises(mj.JobError, match="not in --select stage1"):
+        mj.itx_a0(data=data, select="stage1", instances=["map16715-04"])
+    with pytest.raises(mj.JobError, match="names no instance"):
+        mj.itx_a0(data=data, instances=[])
+
+
 def test_itx_a0_81_file_is_the_writers_output(tmp_path):
     """jobs/itx-a0-81.jsonl (D-024 (f), first written 2026-10-13 by a throwaway script from jobs/itx-a0.jsonl) is
-    exactly `make-jobs itx-a0 --select d024` (skipped without the instances)."""
-    from itrea.analysis.itx_strata import read_strata
+    exactly `make-jobs itx-a0 --select d024` on the 26.08 strata it was written from (datasets/mipfeas_strata_2608.csv;
+    skipped without the instances)."""
+    from itrea.analysis.itx_strata import STRATA_CSV_2608, read_strata
     if not all((paths.DATA / "miplib" / "inst" / f"{n}.mps.gz").is_file() for n in read_strata()["name"]):
         pytest.skip("the MIPLIB 2017 instances are not under data/")
     out = tmp_path / "a81.jsonl"
-    assert mj.main(["itx-a0", "--select", "d024", "--out", str(out)]) == 0
+    assert mj.main(["itx-a0", "--select", "d024", "--strata", str(STRATA_CSV_2608), "--out", str(out)]) == 0
     assert out.read_bytes() == (paths.ROOT / "jobs" / "itx-a0-81.jsonl").read_bytes()
 
 
@@ -818,3 +887,123 @@ def test_c1_rerun_set_without_out_never_overwrites_the_committed_file(monkeypatc
     assert mj.main(["c1r-rerun", "--a9", "ysync-ld0"]) == 0
     assert written == [(paths.ROOT / "jobs" / "c1r-ld0-2.jsonl", {"c1r-ld0-2"}, 68),
                        (paths.ROOT / "jobs" / "c1r-ysync-ld0.jsonl", {"c1r-ysync-ld0"}, 68)]
+
+
+def test_c1_rerun_on_cuopt_2610_is_d030s_jobs_under_a_version_label():
+    """D-034: `c1r-rerun --a9 ysync-ld0 --cuopt 26.10` = D-030's 68 jobs with variant c1rc2610 (new run ids), set
+    c1r-ysync-ld0-c2610 and the job field cuopt = "26.10"; the pinned run hashes are unchanged (the version is in the
+    label, not in the hash), and every other field equals the committed jobs/c1r-ysync-ld0.jsonl's job."""
+    from itrea.experiments.pair import arm_label, run_hash, run_id_for
+    new = mj.c1_rerun("ysync-ld0", cuopt="26.10")
+    old = [json.loads(x) for x in (paths.ROOT / "jobs" / "c1r-ysync-ld0.jsonl").read_text().splitlines()]
+    assert len(new) == 68 and {j["set"] for j in new} == {"c1r-ysync-ld0-c2610"}
+    assert {j["variant"] for j in new} == {"c1rc2610"} and {j["cuopt"] for j in new} == {"26.10"}
+    assert {arm_label(j) for j in new} == {"A9@c1rc2610", "A6F@c1rc2610"}
+    assert {run_hash(j) for j in new if j["arm"] == "A9"} == {"f345de0ab936"}
+    assert {run_hash(j) for j in new if j["arm"] == "A6F"} == {"82a371305f88"}
+    assert not {run_id_for(j) for j in new} & {run_id_for(j) for j in old}
+    moved = ("set", "stratum", "block", "variant", "cuopt")
+    key = lambda j: (j["name"], j["arm"], j["seed"])                                      # noqa: E731
+    o = {key(j): {k: v for k, v in j.items() if k not in moved} for j in old}
+    assert all({k: v for k, v in j.items() if k not in moved} == o[key(j)] for j in new)
+
+
+def test_c1_rerun_cuopt_cli_seeds_and_default_path(monkeypatch):
+    assert mj.c1r_out("ysync-ld0", None, "26.10") == "jobs/c1r-ysync-ld0-c2610.jsonl"
+    written = []
+    monkeypatch.setattr(mj, "write_jobs", lambda jobs, out: written.append(
+        (out, {j["set"] for j in jobs}, sorted({j["seed"] for j in jobs}), len(jobs))))
+    assert mj.main(["c1r-rerun", "--a9", "ysync-ld0", "--cuopt", "26.10"]) == 0
+    assert mj.main(["c1r-rerun", "--a9", "ysync-ld0", "--cuopt", "26.10", "--seeds", "2,3",
+                    "--set", "c1r-ysync-ld0-c2610-s23"]) == 0
+    assert written == [(paths.ROOT / "jobs" / "c1r-ysync-ld0-c2610.jsonl", {"c1r-ysync-ld0-c2610"}, [0, 1], 68),
+                       (paths.ROOT / "jobs" / "c1r-ysync-ld0-c2610-s23.jsonl", {"c1r-ysync-ld0-c2610-s23"}, [2, 3], 68)]
+    assert mj.main(["c1r-rerun", "--a9", "ysync-ld0", "--cuopt", "2610"]) == 2      # not YY.MM
+    assert all("cuopt" not in j for j in mj.c1_rerun("ysync-ld0"))                     # D-030's jobs unchanged
+
+
+
+def test_c1_rerun_other_seeds_get_their_own_default_set(monkeypatch):
+    """Review 2026-10-30: --seeds without --set must never target a recorded file (D-030's, or D-034's stage 1)."""
+    assert mj.c1r_set("ysync-ld0", (2, 3), "26.10") == "c1r-ysync-ld0-c2610-s23"
+    assert mj.c1r_set("ysync-ld0", (2, 3)) == "c1r-ysync-ld0-s23" and mj.c1r_set("ysync-ld0") == "c1r-ysync-ld0"
+    written = []
+    monkeypatch.setattr(mj, "write_jobs", lambda jobs, out: written.append((out, {j["set"] for j in jobs})))
+    assert mj.main(["c1r-rerun", "--a9", "ysync-ld0", "--cuopt", "26.10", "--seeds", "2,3"]) == 0
+    assert written == [(paths.ROOT / "jobs" / "c1r-ysync-ld0-c2610-s23.jsonl", {"c1r-ysync-ld0-c2610-s23"})]
+    with pytest.raises(mj.JobError, match="repeated seed"):
+        mj.c1_rerun("ysync-ld0", seeds=(0, 0))
+
+
+def test_d034_job_files_are_the_writers_output():
+    """The committed D-034 job files (sha256 in D-034) equal the writer's output byte for byte."""
+    import hashlib
+    for seeds, name, sha in (((0, 1), "c1r-ysync-ld0-c2610",
+                              "49862375fccb0df306ace22d1e4ea6ea8e740b53bc90f9c460ea9bda5cb4c76d"),
+                             ((2, 3), "c1r-ysync-ld0-c2610-s23",
+                              "71d614c0a9353f6710317b250d7e83f9e7902e0b1d40b286d7c611f57178e93d")):
+        f = paths.ROOT / "jobs" / f"{name}.jsonl"
+        assert hashlib.sha256(f.read_bytes()).hexdigest() == sha
+        want = mj.c1_rerun("ysync-ld0", seeds=seeds, cuopt="26.10")
+        assert [json.loads(x) for x in f.read_text().splitlines()] == want
+
+
+def test_w_cuopt_labels_from_the_frozen_pool(tmp_path):
+    """D-036 § 3: A6F seed 902 x 300 s, ext harness, split test, on exactly the 32 test instances of the pool."""
+    import pandas as pd
+    rows = [dict(instance=f"inst{k:02d}", path=f"data/miplib/inst/inst{k:02d}.mps.gz", stratum="miplib_opt",
+                 side="test" if k < 32 else "tuning") for k in range(40)]
+    pool = tmp_path / "hard_pool.csv"
+    pd.DataFrame(rows).to_csv(pool, index=False)
+    jobs = mj.w_cuopt_labels(pool)
+    assert len(jobs) == 32 and {j["arm"] for j in jobs} == {"A6F"}
+    assert {j["seed"] for j in jobs} == {902} and {j["budget"] for j in jobs} == {300.0}
+    assert {j["harness"] for j in jobs} == {"ext"} and {j["split"] for j in jobs} == {"label"}
+    assert {j["name"] for j in jobs} == {f"inst{k:02d}" for k in range(32)}
+    pd.DataFrame(rows[:31]).to_csv(pool, index=False)
+    with pytest.raises(mj.JobError):
+        mj.w_cuopt_labels(pool)
+
+
+def test_part_a_look_jobs(tmp_path):
+    """D-036 § 3 / D-038: look-1 rows only, seeds 1000/1001, {A9 on frozen-v2, A6F} per block or A0 alone, ext, test."""
+    import pandas as pd
+    rows = [dict(instance=f"inst{k:02d}", path=f"data/miplib/inst/inst{k:02d}.mps.gz", stratum="miplib_opt",
+                 side="test" if k < 32 else "tuning", look1=k < 27, run_order=k + 1 if k < 32 else None)
+            for k in range(40)]
+    pool = tmp_path / "hard_pool.csv"
+    pd.DataFrame(rows).to_csv(pool, index=False)
+    g = mj.part_a_look(1, pool)
+    assert len(g) == 27 * 2 * 2 and {j["arm"] for j in g} == {"A9", "A6F"}
+    assert {j["seed"] for j in g} == {1000, 1001} and {j["split"] for j in g} == {"test"}
+    assert {j["harness"] for j in g} == {"ext"} and {j["budget"] for j in g} == {300.0}
+    assert {j["config"] for j in g if j["arm"] == "A9"} == {mj.FROZEN_V2_CONFIG}
+    assert all(j["config"] is None for j in g if j["arm"] == "A6F")
+    assert all(sum(1 for x in g if x["block"] == j["block"]) == 2 for j in g)       # A9 + A6F share a block
+    assert {j["name"]: j["priority"] for j in g}["inst05"] == 6                      # priority = run_order
+    a0 = mj.part_a_look(1, pool, "a0")
+    assert len(a0) == 54 and {j["arm"] for j in a0} == {"A0"} and {j["set"] for j in a0} == {"pa-look1-a0"}
+    l2 = mj.part_a_look(2, pool)
+    assert {j["name"] for j in l2} == {f"inst{k:02d}" for k in range(27, 32)}
+    pd.DataFrame(rows).drop(columns="look1").to_csv(pool, index=False)
+    with pytest.raises(mj.JobError, match="look1"):
+        mj.part_a_look(1, pool)
+
+
+def test_ref_topup_jobs():
+    """D-039: A6F 1 h seed 903, label split, on the 6 PGLib test instances of the committed pool."""
+    g = mj.ref_topup()
+    assert len(g) == 6 and {j["arm"] for j in g} == {"A6F"} and {j["seed"] for j in g} == {903}
+    assert {j["budget"] for j in g} == {3600.0} and {j["split"] for j in g} == {"label"}
+    assert all(j["name"].startswith("ca__") for j in g)
+
+
+def test_d041_dev_jobs():
+    g = mj.d041_dev()
+    assert len(g) == 9 * 2 * 3 and {j["arm"] for j in g} == {"A10", "A10o", "A6F"}
+    assert {j["seed"] for j in g} == {2001, 2002} and {j["budget"] for j in g} == {600.0}
+    assert all(sum(1 for x in g if x["block"] == j["block"]) == 3 for j in g)
+    assert {j["config"] for j in g if j["arm"] != "A6F"} == {mj.FROZEN_V2_CONFIG}
+    s = mj.d041_dev(smoke=True)
+    assert {j["name"] for j in s} == {"glass4", "dws008-01"} and {j["budget"] for j in s} == {120.0}
+    assert {j["arm"] for j in s} == {"A10", "A10o"}

@@ -1,0 +1,20 @@
+cuopt 26.10.00
+a=       10  x>= 7.000e-01  cuOpt status=1 obj=1.0 x=[1.0]  HiGHS Optimal obj=1.0 x=[1.0]  OK
+a=     1000  x>= 7.000e-03  cuOpt status=1 obj=1.0 x=[1.0]  HiGHS Optimal obj=1.0 x=[1.0]  OK
+a=   100000  x>= 7.000e-05  cuOpt status=1 obj=1.0 x=[1.0]  HiGHS Optimal obj=1.0 x=[1.0]  OK
+a=   200000  x>= 3.500e-05  cuOpt status=1 obj=1.0 x=[1.0]  HiGHS Optimal obj=1.0 x=[1.0]  OK
+a=   500000  x>= 1.400e-05  cuOpt status=1 obj=1.0 x=[1.0]  HiGHS Optimal obj=1.0 x=[1.0]  OK
+a=   700000  x>= 1.000e-05  cuOpt status=1 obj=0.0 x=[0.0]  HiGHS Optimal obj=1.0 x=[1.0]  WRONG (x must be 1)
+a=    1e+06  x>= 7.000e-06  cuOpt status=1 obj=0.0 x=[0.0]  HiGHS Optimal obj=1.0 x=[1.0]  WRONG (x must be 1)
+a=  1.2e+06  x>= 5.833e-06  cuOpt status=1 obj=0.0 x=[0.0]  HiGHS Optimal obj=1.0 x=[1.0]  WRONG (x must be 1)
+a=    1e+07  x>= 7.000e-07  cuOpt status=1 obj=0.0 x=[0.0]  HiGHS Optimal obj=1.0 x=[1.0]  WRONG (x must be 1)
+a=    1e+09  x>= 7.000e-09  cuOpt status=1 obj=0.0 x=[0.0]  HiGHS Optimal obj=1.0 x=[1.0]  WRONG (x must be 1)
+a = 1e6 (x >= 7e-6), cuOpt settings variants:
+  presolve=default mip_integrality_tolerance=default status=1 obj=0.0 x=[0.0]
+  presolve=1       mip_integrality_tolerance=default status=1 obj=0.0 x=[0.0]
+  presolve=2       mip_integrality_tolerance=default status=1 obj=0.0 x=[0.0]
+  presolve=0       mip_integrality_tolerance=default status=1 obj=7e-06 x=[7e-06]
+  presolve=default mip_integrality_tolerance=1e-09   status=1 obj=0.0 x=[0.0]
+  presolve=1       mip_integrality_tolerance=1e-09   status=1 obj=0.0 x=[0.0]
+  presolve=2       mip_integrality_tolerance=1e-09   status=1 obj=0.0 x=[0.0]
+  presolve=0       mip_integrality_tolerance=1e-09   status=1 obj=1.0 x=[1.0]

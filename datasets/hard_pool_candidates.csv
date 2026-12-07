@@ -1,0 +1,325 @@
+instance,set,group,family,stratum,excluded_reason,excluded_stratum,p_s900,p_s901,p_mean,n_seeds,feasible_seeds,t_first_mean,p_degenerate,exit_s900,exit_s901,solver_limit_stop,n,m,nnz,gene_bytes
+30n20b8,miplib,miplib:30n20b8,miplib:30n20b8,miplib_opt,,,0.422027840712,0.137781820361,0.279904830536,2,2,57.6636404215,False,optimal,optimal,False,18380,576,109706,4
+50v-10,miplib,miplib:50v,miplib:50v,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0480038442625,,0.0480038442625,1,1,0.013887492998,False,budget,,False,,,,
+CMS750_4,miplib,miplib:cms,miplib:cms,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0175231432787,,0.0175231432787,1,1,0.594079800008,False,optimal,,False,,,,
+academictimetablesmall,miplib,miplib:academictimetablesmall,miplib:academictimetablesmall,miplib_feas,,,1,1,1,2,0,300,True,budget,budget,False,28926,23294,268350,1
+air05,miplib,miplib:air,miplib:air,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.004084727801,,0.004084727801,1,1,0.168714777974,False,optimal,,False,,,,
+app1-1,miplib,miplib:app,miplib:app,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00662782359998,,0.00662782359998,1,1,0.301378013974,False,optimal,,False,,,,
+app1-2,miplib,miplib:app,miplib:app,miplib_opt,,,0.461078730522,0.460683933527,0.460881332024,2,2,11.6887123435,False,budget,budget,False,26871,53467,199175,8
+assign1-5-8,miplib,miplib:assign,miplib:assign,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.000804575086512,,0.000804575086512,1,1,0.0118322680355,False,budget,,False,,,,
+atlanta-ip,miplib,miplib:atlanta,miplib:atlanta,miplib_opt,,,0.517532547344,0.757600026872,0.637566287108,2,2,178.07415401,False,budget,budget,False,48738,21732,257532,8
+b1c1s1,miplib,miplib:b,miplib:b,miplib_opt,,,0.236340024955,0.211704049053,0.224022037004,2,2,0.0862943705288,False,budget,budget,False,3872,3904,11408,8
+bab2,miplib,miplib:bab,miplib:bab,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,147912,17245,2027726,1
+bab6,miplib,miplib:bab,miplib:bab,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,114240,29904,1283181,1
+beasleyC3,miplib,miplib:beasleyc,miplib:beasleyc,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00513949340195,,0.00513949340195,1,1,0.018831096997,False,optimal,,False,,,,
+binkar10_1,miplib,miplib:binkar,miplib:binkar,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.000414728872148,,0.000414728872148,1,1,0.0205326479627,False,optimal,,False,,,,
+blp-ar98,miplib,miplib:blp,miplib:blp,miplib_opt,,,0.123192441362,0.130660276961,0.126926359161,2,2,25.93399808,False,budget,budget,False,16021,1128,200601,8
+blp-ic98,miplib,miplib:blp,miplib:blp,miplib_opt,,,0.0992876847893,0.101451349915,0.100369517352,2,2,0.448562538018,False,budget,budget,False,13640,717,191947,8
+bnatt400,miplib,miplib:bnatt,miplib:bnatt,miplib_opt,,,0.430748812603,0.32852628564,0.379637549122,2,2,113.891264737,False,optimal,optimal,False,3600,5614,21698,1
+bppc4-08,miplib,miplib:bppc,miplib:bppc,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0131740648597,,0.0131740648597,1,1,0.0885251600412,False,budget,,False,,,,
+brazil3,miplib,miplib:brazil,miplib:brazil,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,23968,14646,133184,8
+buildingenergy,miplib,miplib:buildingenergy,miplib:buildingenergy,miplib_opt,,,0.232465970907,0.232283607785,0.232374789346,2,2,4.89284005848,False,budget,budget,False,154978,277594,788969,8
+cbs-cta,miplib,miplib:cbs,miplib:cbs,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00604117905993,,0.00604117905993,1,1,0.203502668999,True,optimal,,False,,,,
+chromaticindex1024-7,miplib,miplib:chromaticindex,miplib:chromaticindex,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_feas,1,1,1,2,0,300,False,budget,budget,False,,,,
+chromaticindex512-7,miplib,miplib:chromaticindex,miplib:chromaticindex,miplib_opt,,,0.738108730167,0.820138389204,0.779123559685,2,2,233.737067906,False,budget,budget,False,36864,33791,135156,1
+cmflsp50-24-8-8,miplib,miplib:cmflsp,miplib:cmflsp,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,16392,3520,158622,8
+co-100,miplib,miplib:co,miplib:co,miplib_opt,,,0.781661039146,0.781588081782,0.781624560464,2,2,8.08526163848,False,budget,budget,False,48417,2187,1995817,1
+cod105,miplib,miplib:cod,miplib:cod,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0220608978281,,0.0220608978281,1,1,0.0105280579883,False,optimal,,False,,,,
+comp07-2idx,miplib,miplib:comp,miplib:comp,miplib_opt,,,0.990228374728,0.987433429209,0.988830901968,2,2,3.40099138999,False,budget,budget,False,17264,21235,86577,1
+comp21-2idx,miplib,miplib:comp,miplib:comp,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_opt,0.821959280195,0.785836503073,0.803897891634,2,2,2.23301135155,False,budget,budget,False,,,,
+cost266-UUE,miplib,miplib:cost,miplib:cost,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00786555872026,,0.00786555872026,1,1,0.144965699001,False,budget,,False,,,,
+cryptanalysiskb128n5obj16,miplib,miplib:cryptanalysiskb,miplib:cryptanalysiskb,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_feas,1,1,1,2,0,300,True,budget,budget,False,,,,
+csched007,miplib,miplib:csched,miplib:csched,miplib_opt,,,0.181944842289,0.260581006473,0.221262924381,2,2,44.158293819,False,budget,budget,False,1758,351,6379,8
+csched008,miplib,miplib:csched,miplib:csched,miplib_opt,,,0.403975957737,0.358108732442,0.38104234509,2,2,113.125607694,False,optimal,budget,False,1536,351,5687,8
+cvs16r128-89,miplib,miplib:cvs,miplib:cvs,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0685866764825,0.0780288131691,0.0733077448258,2,2,0.0071341789735,False,budget,budget,False,,,,
+dano3_3,miplib,miplib:dano,miplib:dano,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0235267850452,,0.0235267850452,1,1,6.80388527998,False,optimal,,False,,,,
+dano3_5,miplib,miplib:dano,miplib:dano,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0187740740054,,0.0187740740054,1,1,5.08957827801,False,optimal,,False,,,,
+decomp2,miplib,miplib:decomp,miplib:decomp,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00507239562673,,0.00507239562673,1,1,1.52171868802,False,optimal,,False,,,,
+drayage-100-23,miplib,miplib:drayage,miplib:drayage,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0182277224054,,0.0182277224054,1,1,4.97345081903,False,optimal,,False,,,,
+drayage-25-23,miplib,miplib:drayage,miplib:drayage,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0202643054775,,0.0202643054775,1,1,4.93925605895,False,optimal,,False,,,,
+dws008-01,miplib,miplib:dws,miplib:dws,miplib_feas,,,1,0.963257689337,0.981628844668,2,1,291.269341451,False,budget,budget,False,11096,6064,56400,8
+eil33-2,miplib,miplib:eil,miplib:eil,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00968183690627,,0.00968183690627,1,1,0.109909879975,False,optimal,,False,,,,
+eilA101-2,miplib,miplib:eil,miplib:eil,miplib_opt,,,0.410066777706,0.411983242353,0.411025010029,2,2,3.84273042399,False,budget,budget,False,65832,100,959373,1
+enlight_hard,miplib,miplib:enlight,miplib:enlight,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,1.46595365368e-05,,1.46595365368e-05,1,1,0.00439786096103,False,optimal,,False,,,,
+ex10,miplib,miplib:ex,miplib:ex,miplib_feas,,,1,0.734386886907,0.867193443453,2,1,260.158033036,False,budget,optimal,False,17680,69608,1162000,1
+ex9,miplib,miplib:ex,miplib:ex,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.06752657576,0.0432491563998,0.0553878660799,2,2,16.616359824,False,optimal,optimal,False,,,,
+exp-1-500-5-5,miplib,miplib:exp,miplib:exp,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00123729974733,,0.00123729974733,1,1,0.0143611300155,False,optimal,,False,,,,
+fast0507,miplib,miplib:fast,miplib:fast,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00845047518097,,0.00845047518097,1,1,0.112956209981,False,optimal,,False,,,,
+fastxgemm-n2r6s0t2,miplib,miplib:fastxgemm,miplib:fastxgemm,miplib_opt,,,0.166165016033,0.163907432611,0.165036224322,2,2,0.104902722029,False,budget,budget,False,784,5998,19376,8
+fhnw-binpack4-48,miplib,miplib:fhnw,miplib:fhnw,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_feas,1,1,1,2,0,300,True,budget,budget,False,,,,
+fiball,miplib,miplib:fiball,miplib:fiball,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0441772612766,,0.0441772612766,1,1,6.99605801201,False,budget,,False,,,,
+gen-ip002,miplib,miplib:gen,miplib:gen,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.000269857372053,,0.000269857372053,1,1,0.00193700101227,False,budget,,False,,,,
+gen-ip054,miplib,miplib:gen,miplib:gen,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.000657924690438,,0.000657924690438,1,1,0.00575325498357,False,budget,,False,,,,
+germanrr,miplib,miplib:germanrr,miplib:germanrr,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,10813,10779,175547,8
+gfd-schedulen180f7d50m30k18,miplib,miplib:gfd,miplib:gfd,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,227535,457985,1233372,8
+glass-sc,miplib,miplib:glass,miplib:glass,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00787407978701,,0.00787407978701,1,1,0.0118405909743,False,budget,,False,,,,
+glass4,miplib,miplib:glass,miplib:glass,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_opt,0.284507175877,0.0968253992056,0.190666287542,2,2,0.021020297514,False,budget,optimal,False,,,,
+gmu-35-40,miplib,miplib:gmu,miplib:gmu,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.000648772266338,,0.000648772266338,1,1,0.00695943797473,False,budget,,False,,,,
+gmu-35-50,miplib,miplib:gmu,miplib:gmu,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00139115454224,,0.00139115454224,1,1,0.00434838596266,False,budget,,False,,,,
+graph20-20-1rand,miplib,miplib:graph,miplib:graph,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00299215751071,,0.00299215751071,1,1,0.0917602980044,False,optimal,,False,,,,
+graphdraw-domain,miplib,miplib:graphdraw,miplib:graphdraw,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00756922392593,,0.00756922392593,1,1,0.0176583570428,False,budget,,False,,,,
+h80x6320d,miplib,miplib:h,miplib:h,miplib_opt,,,0.112562147042,0.12039526692,0.116478706981,2,2,0.407724418008,False,optimal,optimal,False,12640,6558,31521,8
+highschool1-aigio,miplib,miplib:brazil,miplib:brazil,miplib_feas,,,1,1,1,2,0,300,True,budget,budget,False,320404,92568,1562168,8
+hypothyroid-k1,miplib,miplib:hypothyroid,miplib:hypothyroid,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0150582199365,,0.0150582199365,1,1,4.43509282597,False,optimal,,False,,,,
+ic97_potential,miplib,miplib:ic,miplib:ic,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00407649965497,,0.00407649965497,1,1,0.0277600089903,False,budget,,False,,,,
+icir97_tension,miplib,miplib:icir,miplib:icir,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.124463419369,0.0387756131442,0.0816195162566,2,2,23.6789249155,False,budget,budget,False,,,,
+irish-electricity,miplib,miplib:irish,miplib:irish,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,61728,104259,523257,8
+irp,miplib,miplib:irp,miplib:irp,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00147465924292,,0.00147465924292,1,1,0.260224124009,False,optimal,,False,,,,
+istanbul-no-cutoff,miplib,miplib:istanbul,miplib:istanbul,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0152191107914,,0.0152191107914,1,1,1.02714120701,False,optimal,,False,,,,
+k1mushroom,miplib,miplib:k,miplib:k,miplib_opt,,,0.748165188583,0.55206356347,0.650114376027,2,2,109.377180277,False,optimal,optimal,False,8211,16419,1697946,4
+lectsched-5-obj,miplib,miplib:lectsched,miplib:lectsched,miplib_opt,,,0.526235616727,0.581763910848,0.553999763787,2,2,39.909490377,False,budget,budget,False,21805,38884,239608,1
+leo1,miplib,miplib:leo,miplib:leo,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.051358915883,0.0540926755113,0.0527257956972,2,2,1.748194263,False,budget,budget,False,,,,
+leo2,miplib,miplib:leo,miplib:leo,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0912258892757,0.102761107699,0.0969934984873,2,2,6.33446567203,False,budget,budget,False,,,,
+lotsize,miplib,miplib:lotsize,miplib:lotsize,miplib_opt,,,0.469360020577,0.532652116263,0.50100606842,2,2,60.8411619,False,budget,budget,False,2985,1920,6565,8
+mad,miplib,miplib:mad,miplib:mad,miplib_opt,,,0.630887849486,0.598104438511,0.614496143998,2,2,0.0134062099678,False,budget,budget,False,220,51,2808,8
+map10,miplib,miplib:map,miplib:map,miplib_opt,,,0.20111066499,0.217791059649,0.209450862319,2,2,1.59511279248,False,budget,budget,False,164547,328818,549920,8
+map16715-04,miplib,miplib:map,miplib:map,miplib_opt,,,0.432388381489,0.410788180106,0.421588280797,2,2,1.45075969608,False,budget,budget,False,164547,328818,549920,8
+markshare2,miplib,miplib:markshare,miplib:markshare,miplib_opt,,,0.948825137452,0.970328575439,0.959576856446,2,2,0.0041003805236,False,budget,budget,False,74,7,434,8
+markshare_4_0,miplib,miplib:markshare,miplib:markshare,miplib_opt,,,0.141846876892,0.0933634008642,0.117605138878,2,2,0.00175843999023,False,optimal,optimal,False,34,4,123,8
+mas74,miplib,miplib:mas,miplib:mas,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0119988387252,,0.0119988387252,1,1,0.00554405798903,False,budget,,False,,,,
+mas76,miplib,miplib:mas,miplib:mas,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.000127968095258,,0.000127968095258,1,1,0.00781607802492,False,optimal,,False,,,,
+mc11,miplib,miplib:mc,miplib:mc,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00307651222912,,0.00307651222912,1,1,0.0264931709971,False,optimal,,False,,,,
+mcsched,miplib,miplib:mcsched,miplib:mcsched,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00119847578898,,0.00119847578898,1,1,0.0435848959605,False,optimal,,False,,,,
+mik-250-20-75-4,miplib,miplib:mik,miplib:mik,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,6.02226941454e-05,,6.02226941454e-05,1,1,0.00266989797819,False,optimal,,False,,,,
+milo-v12-6-r2-40-1,miplib,miplib:milo,miplib:milo,miplib_opt,,,0.378532873929,0.387580438061,0.383056655995,2,2,0.272501152474,False,budget,budget,False,2688,5628,14604,8
+momentum1,miplib,miplib:momentum,miplib:momentum,miplib_opt,,,0.545695944733,0.680001724095,0.612848834414,2,2,3.92201373601,False,budget,budget,False,5174,42680,103191,8
+mushroom-best,miplib,miplib:mushroom,miplib:mushroom,miplib_opt,,,0.562035844036,0.629807232695,0.595921538366,2,2,0.0252730289649,False,budget,budget,False,8468,8580,188735,8
+mzzv11,miplib,miplib:mzzv,miplib:mzzv,miplib_opt,,,0.105146827694,0.126005342884,0.115576085289,2,2,0.0269853449718,False,optimal,optimal,False,10240,9499,134603,4
+mzzv42z,miplib,miplib:mzzv,miplib:mzzv,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0771247812747,0.0888922677934,0.083008524534,2,2,0.0332887230034,False,optimal,optimal,False,,,,
+n2seq36q,miplib,miplib:n,miplib:n,miplib_opt,,,0.0972318691037,0.108644440794,0.102938154949,2,2,0.395698138018,False,budget,optimal,False,22480,2565,183292,1
+n3div36,miplib,miplib:n,miplib:n,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0637203054777,0.0773783215887,0.0705493135332,2,2,0.695197226509,False,budget,budget,False,,,,
+n5-3,miplib,miplib:n,miplib:n,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0123462804712,,0.0123462804712,1,1,0.0471017160453,False,optimal,,False,,,,
+neos-1122047,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00921130670002,,0.00921130670002,1,1,2.76339201001,False,optimal,,False,,,,
+neos-1171448,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00645673011209,,0.00645673011209,1,1,0.0202030240325,False,optimal,,False,,,,
+neos-1171737,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0326840739148,,0.0326840739148,1,1,0.0122384019778,False,budget,,False,,,,
+neos-1354092,miplib,miplib:neos,miplib:neos,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,13702,3135,187187,4
+neos-1445765,miplib,miplib:neos,miplib:neos,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0530651076736,0.0507009047036,0.0518830061886,2,2,0.0259769040567,False,optimal,optimal,False,,,,
+neos-1456979,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.142172946237,0.0725939474053,0.107383446821,2,2,23.5492743796,False,budget,optimal,False,4605,6770,36440,8
+neos-1582420,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0377523388917,,0.0377523388917,1,1,10.482994092,False,optimal,,False,,,,
+neos-2657525-crna,miplib,miplib:neos,miplib:neos,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_opt,0.812193149498,0.782345291994,0.797269220746,2,2,24.923690615,False,budget,budget,False,,,,
+neos-2746589-doon,miplib,miplib:neos,miplib:neos,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_feas,1,1,1,2,0,300,False,budget,budget,False,,,,
+neos-2978193-inde,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00438719589483,,0.00438719589483,1,1,0.307575387997,False,budget,,False,,,,
+neos-2987310-joes,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0376161610644,,0.0376161610644,1,1,0.0761503849644,False,optimal,,False,,,,
+neos-3004026-krka,miplib,miplib:neos,miplib:neos,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_feas,1,1,1,2,0,300,True,budget,budget,False,,,,
+neos-3024952-loue,miplib,miplib:neos,miplib:neos,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_feas,1,1,1,2,0,300,False,budget,budget,False,,,,
+neos-3046615-murg,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0232047901833,,0.0232047901833,1,1,0.00961862801341,False,budget,,False,,,,
+neos-3083819-nubu,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00144141649962,,0.00144141649962,1,1,0.42365062196,False,optimal,,False,,,,
+neos-3216931-puriri,miplib,miplib:neos,miplib:neos,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,3555,5989,91691,8
+neos-3381206-awhea,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00296750535335,,0.00296750535335,1,1,0.890251606004,False,optimal,,False,,,,
+neos-3402294-bobin,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.206062074712,0.385115477323,0.295588776018,2,2,2.49997572796,False,optimal,optimal,False,2904,591076,2034888,8
+neos-3555904-turama,miplib,miplib:neos,miplib:neos,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,37461,146493,793605,1
+neos-3627168-kasai,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00188454623311,,0.00188454623311,1,1,0.144417396979,False,optimal,,False,,,,
+neos-3656078-kumeu,miplib,miplib:neos,miplib:neos,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_feas,1,1,1,2,0,300,False,budget,budget,False,,,,
+neos-3754480-nidda,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0407787709706,,0.0407787709706,1,1,0.0101740419632,False,budget,,False,,,,
+neos-4300652-rahue,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.713951021968,0.595991652342,0.654971337155,2,2,106.170005793,False,budget,budget,False,33003,76992,183616,8
+neos-4338804-snowy,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0206580521776,,0.0206580521776,1,1,0.0380718079978,False,budget,,False,,,,
+neos-4387871-tavua,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.202505592802,0.277361166305,0.239933379553,2,2,54.307541013,False,budget,budget,False,4004,4554,23496,8
+neos-4413714-turia,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.524171314977,0.914550242867,0.719360778922,2,2,52.5880294574,False,optimal,budget,False,190402,2303,761756,8
+neos-4532248-waihi,miplib,miplib:neos,miplib:neos,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,86842,167322,525339,8
+neos-4647030-tutaki,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.193237128543,0.13381650148,0.163526815011,2,2,5.79236836953,False,budget,budget,False,12600,8382,3953388,8
+neos-4722843-widden,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.159616633173,0.0807747321439,0.120195682658,2,2,2.93682026005,False,budget,budget,False,77723,113555,311529,8
+neos-4738912-atrato,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0174051128738,,0.0174051128738,1,1,0.0650129690184,False,budget,,False,,,,
+neos-4763324-toguru,miplib,miplib:neos,miplib:neos,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_opt,0.76579569297,0.765972777545,0.765884235257,2,2,5.62495514346,False,budget,budget,False,,,,
+neos-4954672-berkel,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0423090414836,,0.0423090414836,1,1,0.0151435459848,False,budget,,False,,,,
+neos-5049753-cuanza,miplib,miplib:neos,miplib:neos,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,242736,322248,1440672,8
+neos-5052403-cygnet,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.377367404386,0.374154275203,0.375760839794,2,2,4.6549716845,False,budget,budget,False,32868,38268,4898304,1
+neos-5093327-huahum,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.210870218603,0.193781258064,0.202325738333,2,2,38.568934858,False,budget,budget,False,40640,51840,784768,8
+neos-5104907-jarama,miplib,miplib:neos,miplib:neos,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,345856,489818,2053548,8
+neos-5107597-kakapo,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.57495422365,0.287442085181,0.431198154415,2,2,0.3568372585,False,budget,budget,False,3114,6498,19392,8
+neos-5114902-kasavu,miplib,miplib:neos,miplib:neos,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,710164,961170,4240376,8
+neos-5188808-nattai,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.0945336065016,0.109781018804,0.102157312653,2,2,1.64276369248,False,budget,budget,False,14544,29452,133686,8
+neos-5195221-niemur,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.550401389865,0.366840425428,0.458620907646,2,2,15.2051115455,False,budget,budget,False,14546,42256,176586,8
+neos-631710,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.692660498588,0.506369758267,0.599515128428,2,2,175.711591581,False,budget,budget,False,167056,169576,834166,1
+neos-662469,miplib,miplib:neos,miplib:neos,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0695325615548,0.0782309462779,0.0738817539164,2,2,2.52707393302,False,budget,budget,False,,,,
+neos-787933,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00263102971638,,0.00263102971638,1,1,0.267030360992,False,optimal,,False,,,,
+neos-827175,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0085590337956,,0.0085590337956,1,1,2.56770875002,False,optimal,,False,,,,
+neos-848589,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.999783946375,0.886574756418,0.943179351397,2,2,20.0712535775,False,budget,budget,False,550539,1484,1101078,8
+neos-860300,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0141078549773,,0.0141078549773,1,1,1.76750476699,False,optimal,,False,,,,
+neos-873061,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.314403182986,0.29621132815,0.305307255568,2,2,12.885723769,False,budget,budget,False,175288,93360,350576,8
+neos-911970,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00507862725218,,0.00507862725218,1,1,0.039732803998,False,optimal,,False,,,,
+neos-933966,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.944885070973,0.973766870434,0.959325970703,2,2,0.0505103584437,False,budget,budget,False,31762,12047,180618,8
+neos-950242,miplib,miplib:neos,miplib:neos,miplib_opt,,,0.70739781637,0.179144334566,0.443271075468,2,2,132.98132264,False,optimal,optimal,False,5760,34224,104160,1
+neos-957323,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0306791910937,,0.0306791910937,1,1,0.108485237986,False,optimal,,False,,,,
+neos-960392,miplib,miplib:neos,miplib:neos,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_opt,0.554982189334,0.572379374552,0.563680781943,2,2,0.0825112699822,False,budget,budget,False,,,,
+neos17,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00099845745484,,0.00099845745484,1,1,0.0218022690387,False,optimal,,False,,,,
+neos5,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.000324312434772,,0.000324312434772,1,1,0.00109462701948,False,budget,,False,,,,
+neos8,miplib,miplib:neos,miplib:neos,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00418908993558,,0.00418908993558,1,1,0.0818737179507,False,optimal,,False,,,,
+net12,miplib,miplib:net,miplib:net,miplib_opt,,,0.0667087626997,0.1836305365,0.1251696496,2,2,5.83733330999,False,budget,budget,False,14115,14021,80384,8
+netdiversion,miplib,miplib:netdiversion,miplib:netdiversion,miplib_opt,,,0.999953181145,0.999953365929,0.999953273537,2,2,16.1403281291,False,budget,budget,False,129180,119589,615282,1
+nexp-150-20-8-5,miplib,miplib:exp,miplib:exp,miplib_opt,,,0.701998061277,0.645959061252,0.673978561265,2,2,1.61324105502,False,budget,budget,False,20115,4620,42465,8
+ns1116954,miplib,miplib:ns,miplib:ns,miplib_feas,,,1,1,1,2,0,300,True,budget,budget,False,12648,131991,410582,8
+ns1208400,miplib,miplib:ns,miplib:ns,miplib_opt,,,0.632989409177,0.145960696826,0.389475053001,2,2,116.8425159,False,optimal,optimal,False,2883,4289,81746,8
+ns1644855,miplib,miplib:ns,miplib:ns,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0973058065281,0.0911953733192,0.0942505899237,2,2,8.24193104397,False,budget,budget,False,,,,
+ns1760995,miplib,miplib:ns,miplib:ns,miplib_opt,,,0.503402315685,0.518737014637,0.511069665161,2,2,112.374655288,False,budget,budget,False,17956,615388,1854012,8
+ns1830653,miplib,miplib:ns,miplib:ns,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0817002365371,0.0713999130992,0.0765500748181,2,2,6.71612136249,False,optimal,optimal,False,,,,
+ns1952667,miplib,miplib:ns,miplib:ns,miplib_feas,,,1,1,1,2,0,300,True,budget,budget,False,13264,41,335643,8
+nu25-pr12,miplib,miplib:nu,miplib:nu,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.000503625177418,,0.000503625177418,1,1,0.125673378992,False,optimal,,False,,,,
+nursesched-medium-hint03,miplib,miplib:nursesched,miplib:nursesched,miplib_opt,,,0.98604906762,0.986042685869,0.986045876745,2,2,5.32530225697,False,budget,budget,False,34248,14062,622800,1
+nursesched-sprint02,miplib,miplib:nursesched,miplib:nursesched,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.052842121121,0.0228893733873,0.0378657472541,2,2,0.620362326008,False,optimal,optimal,False,,,,
+nw04,miplib,miplib:nw,miplib:nw,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0198471633125,,0.0198471633125,1,1,2.89971793903,False,optimal,,False,,,,
+opm2-z10-s4,miplib,miplib:opm,miplib:opm,miplib_opt,,,0.382172930555,0.389165392723,0.385669161639,2,2,0.100593786512,False,budget,budget,False,6250,160633,371240,1
+p200x1188c,miplib,miplib:p,miplib:p,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.000443426631162,,0.000443426631162,1,1,0.0184841059963,False,optimal,,False,,,,
+peg-solitaire-a3,miplib,miplib:peg,miplib:peg,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,4552,4587,28387,1
+pg,miplib,miplib:pg,miplib:pg,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0165544131381,,0.0165544131381,1,1,0.0182863529772,False,optimal,,False,,,,
+pg5_34,miplib,miplib:pg,miplib:pg,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00671732862164,,0.00671732862164,1,1,0.00531313795364,False,budget,,False,,,,
+physiciansched3-3,miplib,miplib:physiciansched,miplib:physiciansched,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,79555,266227,1062479,8
+physiciansched6-2,miplib,miplib:physiciansched,miplib:physiciansched,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0746547437098,0.0731328890931,0.0738938164014,2,2,22.1681449204,False,optimal,optimal,False,,,,
+piperout-08,miplib,miplib:piperout,miplib:piperout,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0278401118608,,0.0278401118608,1,1,7.04894484096,False,optimal,,False,,,,
+piperout-27,miplib,miplib:piperout,miplib:piperout,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.022117428647,,0.022117428647,1,1,5.37726616103,False,optimal,,False,,,,
+pk1,miplib,miplib:pk,miplib:pk,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0134939021508,,0.0134939021508,1,1,0.0100376830087,False,optimal,,False,,,,
+proteindesign121hz512p9,miplib,miplib:proteindesign,miplib:proteindesign,miplib_opt,,,0.827305192841,0.68999125713,0.758648224986,2,2,221.537982119,False,budget,budget,False,159145,301,629449,4
+proteindesign122trx11p8,miplib,miplib:proteindesign,miplib:proteindesign,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0980361100207,0.0961151247868,0.0970756174038,2,2,25.101533349,False,budget,budget,False,,,,
+qap10,miplib,miplib:qap,miplib:qap,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0222485278699,,0.0222485278699,1,1,0.739804872021,False,optimal,,False,,,,
+radiationm18-12-05,miplib,miplib:radiationm,miplib:radiationm,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_opt,0.331890487762,0.17770004916,0.254795268461,2,2,0.299701137526,False,budget,budget,False,,,,
+radiationm40-10-02,miplib,miplib:radiationm,miplib:radiationm,miplib_opt,,,0.373030491769,0.463476540882,0.418253516326,2,2,1.51214430449,False,budget,budget,False,172013,173603,406825,8
+rail01,miplib,miplib:rail,miplib:rail,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_feas,1,1,1,2,0,300,False,budget,budget,False,,,,
+rail02,miplib,miplib:rail,miplib:rail,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,270869,95791,756228,1
+rail507,miplib,miplib:rail,miplib:rail,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0117136198205,,0.0117136198205,1,1,1.18381674303,False,optimal,,False,,,,
+ran14x18-disj-8,miplib,miplib:ran,miplib:ran,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00905290464078,,0.00905290464078,1,1,0.0365258880192,False,budget,,False,,,,
+rd-rplusc-21,miplib,miplib:rd,miplib:rd,miplib_opt,,,0.397784473879,0.246836043925,0.322310258902,2,2,79.8770417011,False,budget,budget,False,622,125899,852384,8
+reblock115,miplib,miplib:reblock,miplib:reblock,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0312602470662,,0.0312602470662,1,1,0.00604223198025,False,budget,,False,,,,
+rmatr100-p10,miplib,miplib:rmatr,miplib:rmatr,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0162911062709,,0.0162911062709,1,1,0.14327684103,False,optimal,,False,,,,
+rmatr200-p5,miplib,miplib:rmatr,miplib:rmatr,miplib_opt,,,0.18115000175,0.181075714472,0.181112858111,2,2,1.73380744344,False,budget,budget,False,37816,37617,113048,8
+rocI-4-11,miplib,miplib:roci,miplib:roci,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0390296773624,,0.0390296773624,1,1,6.71244725602,False,optimal,,False,,,,
+rocII-5-11,miplib,miplib:roci,miplib:roci,miplib_opt,,,0.523189195964,0.490924502831,0.507056849398,2,2,60.5602557415,False,budget,budget,False,11523,26897,303291,8
+rococoB10-011000,miplib,miplib:rococob,miplib:rococob,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.100415765421,0.0856568095694,0.093036287495,2,2,0.0880998424836,False,budget,budget,False,,,,
+rococoC10-001000,miplib,miplib:rococob,miplib:rococob,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0132377783774,,0.0132377783774,1,1,0.0603865140001,False,budget,,False,,,,
+roi2alpha3n4,miplib,miplib:roi,miplib:roi,miplib_opt,,,0.112555013624,0.110524844719,0.111539929171,2,2,15.3697002585,False,budget,budget,False,6816,1251,878812,8
+roi5alpha10n8,miplib,miplib:roi,miplib:roi,miplib_opt,,,0.436706481626,0.435150813372,0.435928647499,2,2,44.739463612,False,budget,budget,False,106150,4665,2370224,8
+roll3000,miplib,miplib:roll,miplib:roll,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00713431359569,,0.00713431359569,1,1,1.34037528996,False,optimal,,False,,,,
+s100,miplib,miplib:s,miplib:s,miplib_opt,,,1,1,1,2,2,40.009343185,False,budget,budget,False,364417,14733,1777917,1
+s250r10,miplib,miplib:s,miplib:s,miplib_feas,,,1,1,1,2,0,300,False,budget,budget,False,273142,10962,1318607,8
+satellites2-40,miplib,miplib:satellites,miplib:satellites,,screening run crashed,,1,1,1,2,2,66.438239329,True,,,False,,,,
+satellites2-60-fs,miplib,miplib:satellites,miplib:satellites,,screening run crashed,,1,1,1,2,2,26.3084860645,True,budget,,False,,,,
+savsched1,miplib,miplib:savsched,miplib:savsched,miplib_opt,,,0.92117160641,0.926860881905,0.924016244157,2,2,28.5191037315,False,budget,budget,False,328575,295989,1770507,8
+sct2,miplib,miplib:sct,miplib:sct,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.006017216791,,0.006017216791,1,1,0.241728866007,False,budget,,False,,,,
+seymour,miplib,miplib:seymour,miplib:seymour,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00922707933179,,0.00922707933179,1,1,0.00681937101763,False,budget,,False,,,,
+seymour1,miplib,miplib:seymour,miplib:seymour,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00201377301798,,0.00201377301798,1,1,0.00835238397121,False,optimal,,False,,,,
+sing326,miplib,miplib:sing,miplib:sing,miplib_opt,,,0.329450581725,0.257768903989,0.293609742857,2,2,39.290425202,False,budget,budget,False,55156,50781,268173,8
+sing44,miplib,miplib:sing,miplib:sing,,"development / class-probe instance: permanently excluded (D-010, D-014)",miplib_opt,0.22749113607,0.254586577384,0.241038856727,2,2,4.34334412252,False,budget,budget,False,,,,
+snp-02-004-104,miplib,miplib:snp,miplib:snp,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0874809819358,0.10172586562,0.0946034237778,2,2,20.4893413985,False,budget,budget,False,,,,
+sorrell3,miplib,miplib:sorrell,miplib:sorrell,miplib_opt,,,0.317147228755,0.209161200459,0.263154214607,2,2,0.122336755448,False,budget,budget,False,1024,169162,338324,1
+sp150x300d,miplib,miplib:sp,miplib:sp,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,5.08155855456e-05,,5.08155855456e-05,1,1,0.0120225480059,False,optimal,,False,,,,
+sp97ar,miplib,miplib:sp,miplib:sp,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0674189371514,0.0537756695848,0.0605973033681,2,2,0.784640373051,False,budget,budget,False,,,,
+sp98ar,miplib,miplib:sp,miplib:sp,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0458297589665,,0.0458297589665,1,1,0.966531156038,False,budget,,False,,,,
+splice1k1,miplib,miplib:splice,miplib:splice,miplib_opt,,,0.619084496282,0.658319305737,0.638701901009,2,2,33.374096158,False,budget,budget,False,3253,6505,1761016,4
+square41,miplib,miplib:square,miplib:square,miplib_opt,,,0.489103442112,0.496974974279,0.493039208195,2,2,25.9187790185,False,budget,budget,False,62234,40160,13566426,8
+square47,miplib,miplib:square,miplib:square,miplib_feas,,,1,1,1,2,0,300,False,memory_limit,memory_limit,True,95030,61591,27329856,8
+supportcase10,miplib,miplib:supportcase,miplib:supportcase,miplib_opt,,,0.614826664035,0.614766354752,0.614796509394,2,2,2.69353748151,False,budget,budget,False,14770,165684,555082,1
+supportcase12,miplib,miplib:supportcase,miplib:supportcase,miplib_opt,,,0.332385930613,0.401823827964,0.367104879289,2,2,1.17800073748,False,budget,budget,False,799616,166781,2334437,8
+supportcase18,miplib,miplib:supportcase,miplib:supportcase,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0509938395546,0.0642739215546,0.0576338805546,2,2,0.166426185519,False,budget,budget,False,,,,
+supportcase19,miplib,miplib:supportcase,miplib:supportcase,miplib_feas,,,1,1,1,2,0,300,False,memory_limit,memory_limit,True,1429098,10713,4287094,1
+supportcase26,miplib,miplib:supportcase,miplib:supportcase,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0280105770481,,0.0280105770481,1,1,0.0212986679981,False,budget,,False,,,,
+supportcase33,miplib,miplib:supportcase,miplib:supportcase,miplib_opt,,,0.111344799986,0.12900522922,0.120175014603,2,2,5.44909019797,False,optimal,budget,False,20203,20489,211915,4
+supportcase40,miplib,miplib:supportcase,miplib:supportcase,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0205237197793,,0.0205237197793,1,1,0.141784514999,False,budget,,False,,,,
+supportcase42,miplib,miplib:supportcase,miplib:supportcase,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0368011704358,,0.0368011704358,1,1,0.0566820509848,False,budget,,False,,,,
+supportcase6,miplib,miplib:supportcase,miplib:supportcase,miplib_opt,,,0.146948487329,0.153607074041,0.150277780685,2,2,6.60347034701,False,budget,budget,False,130052,771,584976,8
+supportcase7,miplib,miplib:supportcase,miplib:supportcase,,P-degenerate: excluded from the P-scored strata,,0.273846302813,0.262650444916,0.268248373865,2,2,7.53732610701,True,optimal,optimal,False,,,,
+swath1,miplib,miplib:swath,miplib:swath,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00514612306211,,0.00514612306211,1,1,0.773149898043,False,optimal,,False,,,,
+swath3,miplib,miplib:swath,miplib:swath,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00564467675853,,0.00564467675853,1,1,0.751576472016,False,optimal,,False,,,,
+tbfp-network,miplib,miplib:tbfp,miplib:tbfp,miplib_opt,,,0.839405738769,0.678903979309,0.759154859039,2,2,99.92609826,False,budget,budget,False,72747,2436,215837,1
+thor50dday,miplib,miplib:thor,miplib:thor,miplib_opt,,,0.584005530671,0.564424529188,0.574215029929,2,2,0.892240620509,False,budget,budget,False,106261,53360,212060,8
+timtab1,miplib,miplib:timtab,miplib:timtab,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00977468458994,,0.00977468458994,1,1,1.63949151401,False,optimal,,False,,,,
+tr12-30,miplib,miplib:tr,miplib:tr,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.00062283842012,,0.00062283842012,1,1,0.0231684760074,False,optimal,,False,,,,
+traininstance2,miplib,miplib:traininstance,miplib:traininstance,miplib_opt,,,0.137842295466,0.123812917733,0.1308276066,2,2,5.3131065465,False,budget,budget,False,12890,15603,41531,8
+traininstance6,miplib,miplib:traininstance,miplib:traininstance,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0936122433315,0.0803914966006,0.087001869966,2,2,6.1168390075,False,budget,budget,False,,,,
+trento1,miplib,miplib:trento,miplib:trento,miplib_opt,,,0.805981277749,0.832677637024,0.819329457387,2,2,3.41505875802,False,budget,budget,False,7687,1265,93571,8
+triptim1,miplib,miplib:triptim,miplib:triptim,miplib_opt,,,0.323205171764,0.324387834914,0.323796503339,2,2,97.060538351,False,budget,budget,False,30055,15706,515436,8
+uccase12,miplib,miplib:uccase,miplib:uccase,,"MIPLIB, feasible on both seeds, mean P(300) < 0.1",,0.0630247418929,0.0534289691653,0.0582268555291,2,2,3.05330497702,False,budget,budget,False,,,,
+uccase9,miplib,miplib:uccase,miplib:uccase,miplib_opt,,,0.638614931987,0.499194756374,0.56890484418,2,2,101.740402587,False,budget,budget,False,33242,49565,332316,8
+uct-subprob,miplib,miplib:uct,miplib:uct,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0225306698433,,0.0225306698433,1,1,0.0467578370008,False,budget,,False,,,,
+unitcal_7,miplib,miplib:unitcal,miplib:unitcal,miplib_opt,,,0.179324597292,0.207419559407,0.193372078349,2,2,57.7606604425,False,optimal,optimal,False,25755,48939,127595,8
+var-smallemery-m6j6,miplib,miplib:var,miplib:var,,stage 1 P(300) < 0.05 with a solution: cannot reach a stratum,,0.0296473671253,,0.0296473671253,1,1,0.0825705830357,False,budget,,False,,,,
+wachplan,miplib,miplib:wachplan,miplib:wachplan,miplib_opt,,,0.146826471563,0.0583102835432,0.102568377553,2,2,30.770513266,False,budget,budget,False,3361,1553,89361,8
+item_placement_0,ml4co_item_placement,item_placement:0,ml4co:item_placement,ml4co,,,0.166720467598,0.307339874988,0.237030171293,2,2,0.0312543674663,False,budget,budget,False,1083,195,7440,8
+item_placement_1,ml4co_item_placement,item_placement:1,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.136329557201,0.043644120194,0.0899868386977,2,2,0.023695275042,False,budget,budget,False,,,,
+item_placement_10,ml4co_item_placement,item_placement:10,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.135829547894,0.126320462787,0.13107500534,2,2,0.026110174018,False,budget,budget,False,,,,
+item_placement_11,ml4co_item_placement,item_placement:11,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.129445642712,0.0729191682439,0.101182405478,2,2,0.0252867160016,False,budget,budget,False,,,,
+item_placement_12,ml4co_item_placement,item_placement:12,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.00742613336505,0.0651337621096,0.0362799477373,2,2,0.0249123114918,False,budget,budget,False,,,,
+item_placement_13,ml4co_item_placement,item_placement:13,ml4co:item_placement,ml4co,,,0.0737664286234,0.200522364485,0.137144396554,2,2,0.0260038160195,False,budget,budget,False,1083,195,7440,8
+item_placement_14,ml4co_item_placement,item_placement:14,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.107671493157,0.0612679767223,0.0844697349397,2,2,0.0354229969962,False,budget,budget,False,,,,
+item_placement_15,ml4co_item_placement,item_placement:15,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0970144671355,0.121323404055,0.109168935595,2,2,0.0263540684828,False,budget,budget,False,,,,
+item_placement_16,ml4co_item_placement,item_placement:16,ml4co:item_placement,ml4co,,,0.158914883139,0.241020953407,0.199967918273,2,2,0.0281807100109,False,budget,budget,False,1083,195,7440,8
+item_placement_17,ml4co_item_placement,item_placement:17,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0141293505972,0.0495054107576,0.0318173806774,2,2,0.02685274955,False,budget,budget,False,,,,
+item_placement_18,ml4co_item_placement,item_placement:18,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.196563391364,0.0297593736294,0.113161382496,2,2,0.0276280334801,False,budget,budget,False,,,,
+item_placement_19,ml4co_item_placement,item_placement:19,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.152657359423,0.0876612692348,0.120159314329,2,2,0.0256747834501,False,budget,budget,False,,,,
+item_placement_2,ml4co_item_placement,item_placement:2,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.213626399875,0.0480491582752,0.130837779075,2,2,0.0269467680773,False,budget,budget,False,,,,
+item_placement_20,ml4co_item_placement,item_placement:20,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.177713656408,0.0117036093136,0.0947086328606,2,2,0.0283880780044,False,budget,budget,False,,,,
+item_placement_21,ml4co_item_placement,item_placement:21,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.129483315914,0.119265774168,0.124374545041,2,2,0.0271068119619,False,budget,budget,False,,,,
+item_placement_22,ml4co_item_placement,item_placement:22,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0232404785173,0.0775882939379,0.0504143862276,2,2,0.0237178870593,False,budget,budget,False,,,,
+item_placement_23,ml4co_item_placement,item_placement:23,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0237103354989,0.244026715149,0.133868525324,2,2,0.0254062819877,False,budget,budget,False,,,,
+item_placement_24,ml4co_item_placement,item_placement:24,ml4co:item_placement,ml4co,,,0.43019974436,0.289878186808,0.360038965584,2,2,0.0252556109917,False,budget,budget,False,1083,195,7440,8
+item_placement_25,ml4co_item_placement,item_placement:25,ml4co:item_placement,ml4co,,,0.22788848065,0.23309926319,0.23049387192,2,2,0.0283698250132,False,budget,budget,False,1083,195,7440,8
+item_placement_26,ml4co_item_placement,item_placement:26,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.132551732096,0.02498650952,0.0787691208082,2,2,0.0281510129862,False,budget,budget,False,,,,
+item_placement_27,ml4co_item_placement,item_placement:27,ml4co:item_placement,ml4co,,,0.227970555688,0.0601279043707,0.144049230029,2,2,0.0270826155029,False,budget,budget,False,1083,195,7440,8
+item_placement_28,ml4co_item_placement,item_placement:28,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.194450120988,0.0309174747952,0.112683797892,2,2,0.026429246529,False,budget,budget,False,,,,
+item_placement_29,ml4co_item_placement,item_placement:29,ml4co:item_placement,ml4co,,,0.133021526758,0.14310877596,0.138065151359,2,2,0.028212302539,False,budget,budget,False,1083,195,7440,8
+item_placement_3,ml4co_item_placement,item_placement:3,ml4co:item_placement,ml4co,,,0.182963086261,0.237777137277,0.210370111769,2,2,0.0271940104722,False,budget,budget,False,1083,195,7440,8
+item_placement_30,ml4co_item_placement,item_placement:30,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0565331570698,0.196768634735,0.126650895902,2,2,0.0270200685482,False,budget,budget,False,,,,
+item_placement_31,ml4co_item_placement,item_placement:31,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.14998110077,0.0486726221828,0.0993268614761,2,2,0.0252140904777,False,budget,budget,False,,,,
+item_placement_32,ml4co_item_placement,item_placement:32,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0940045679374,0.0805722894761,0.0872884287068,2,2,0.0258955809986,False,budget,budget,False,,,,
+item_placement_33,ml4co_item_placement,item_placement:33,ml4co:item_placement,ml4co,,,0.257546969689,0.0827817482307,0.17016435896,2,2,0.0271604155423,False,budget,budget,False,1083,195,7440,8
+item_placement_34,ml4co_item_placement,item_placement:34,ml4co:item_placement,ml4co,,,0.157805629181,0.210582224016,0.184193926599,2,2,0.027839260496,False,budget,budget,False,1083,195,7440,8
+item_placement_4,ml4co_item_placement,item_placement:4,ml4co:item_placement,ml4co,,,0.0674627379018,0.382297004835,0.224879871368,2,2,0.0272116819979,False,budget,budget,False,1083,195,7440,8
+item_placement_5,ml4co_item_placement,item_placement:5,ml4co:item_placement,ml4co,,,0.271398558587,0.0646339589613,0.168016258774,2,2,0.072392611939,False,budget,budget,False,1083,195,7440,8
+item_placement_6,ml4co_item_placement,item_placement:6,ml4co:item_placement,ml4co,,,0.270998504855,0.0757342267389,0.173366365797,2,2,0.0284231440164,False,budget,budget,False,1083,195,7440,8
+item_placement_7,ml4co_item_placement,item_placement:7,ml4co:item_placement,ml4co,,,0.228919051339,0.189565647691,0.209242349515,2,2,0.0268422699883,False,budget,budget,False,1083,195,7440,8
+item_placement_8,ml4co_item_placement,item_placement:8,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.127191776567,0.0113063069086,0.069249041738,2,2,0.0255594154878,False,budget,budget,False,,,,
+item_placement_9,ml4co_item_placement,item_placement:9,ml4co:item_placement,ml4co,,,0.2789466581,0.543948173216,0.411447415658,2,2,0.0264247264713,False,budget,budget,False,1083,195,7440,8
+item_placement_9900,ml4co_item_placement,item_placement:9900,ml4co:item_placement,ml4co,,,0.1103487743,0.239364233773,0.174856504037,2,2,0.0257995580032,False,budget,budget,False,1083,195,7440,8
+item_placement_9901,ml4co_item_placement,item_placement:9901,ml4co:item_placement,ml4co,,,0.271514869258,0.197504580222,0.23450972474,2,2,0.0263986349455,False,budget,budget,False,1083,195,7440,8
+item_placement_9902,ml4co_item_placement,item_placement:9902,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0634406589963,0.0420901784166,0.0527654187065,2,2,0.0269676604657,False,budget,budget,False,,,,
+item_placement_9903,ml4co_item_placement,item_placement:9903,ml4co:item_placement,,"development / class-probe instance: permanently excluded (D-010, D-014)",ml4co,0.652003456495,0.295206745473,0.473605100984,2,2,0.0285328104801,False,budget,budget,False,,,,
+item_placement_9904,ml4co_item_placement,item_placement:9904,ml4co:item_placement,ml4co,,,0.334292204464,0.44996708155,0.392129643007,2,2,0.0269330999872,False,budget,budget,False,1083,195,7440,8
+item_placement_9905,ml4co_item_placement,item_placement:9905,ml4co:item_placement,ml4co,,,0.350901733545,0.286580167915,0.31874095073,2,2,0.0258146534907,False,budget,budget,False,1083,195,7440,8
+item_placement_9906,ml4co_item_placement,item_placement:9906,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.138924439694,0.0658850766418,0.102404758168,2,2,0.0257457950211,False,budget,budget,False,,,,
+item_placement_9907,ml4co_item_placement,item_placement:9907,ml4co:item_placement,ml4co,,,0.287001771658,0.0123839651111,0.149692868384,2,2,0.0281288219849,False,budget,budget,False,1083,195,7440,8
+item_placement_9908,ml4co_item_placement,item_placement:9908,ml4co:item_placement,ml4co,,,0.0618920825157,0.21040383952,0.136147961018,2,2,0.0272857310483,False,budget,budget,False,1083,195,7440,8
+item_placement_9909,ml4co_item_placement,item_placement:9909,ml4co:item_placement,ml4co,,,0.135497694579,0.163551261103,0.149524477841,2,2,0.0258989389986,False,budget,budget,False,1083,195,7440,8
+item_placement_9910,ml4co_item_placement,item_placement:9910,ml4co:item_placement,ml4co,,,0.275224206225,0.277368537568,0.276296371896,2,2,0.0283172729542,False,budget,budget,False,1083,195,7440,8
+item_placement_9911,ml4co_item_placement,item_placement:9911,ml4co:item_placement,ml4co,,,0.0547337438667,0.242101692019,0.148417717943,2,2,0.0288844349852,False,budget,budget,False,1083,195,7440,8
+item_placement_9912,ml4co_item_placement,item_placement:9912,ml4co:item_placement,ml4co,,,0.378307067939,0.609919695412,0.494113381675,2,2,0.0238241629559,False,budget,budget,False,1083,195,7440,8
+item_placement_9913,ml4co_item_placement,item_placement:9913,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.121474156176,0.0578790129979,0.0896765845868,2,2,0.0307903529902,False,budget,budget,False,,,,
+item_placement_9914,ml4co_item_placement,item_placement:9914,ml4co:item_placement,ml4co,,,0.159417535201,0.115695181519,0.13755635836,2,2,0.0268498005462,False,budget,budget,False,1083,195,7440,8
+item_placement_9915,ml4co_item_placement,item_placement:9915,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0516806770759,0.18233534792,0.117008012498,2,2,0.0271682279999,False,budget,budget,False,,,,
+item_placement_9916,ml4co_item_placement,item_placement:9916,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0885965025667,0.050398135176,0.0694973188714,2,2,0.0288388585031,False,budget,budget,False,,,,
+item_placement_9917,ml4co_item_placement,item_placement:9917,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.123262979095,0.0996859403626,0.111474459729,2,2,0.026144608506,False,budget,budget,False,,,,
+item_placement_9918,ml4co_item_placement,item_placement:9918,ml4co:item_placement,ml4co,,,0.156667413274,0.149188119767,0.152927766521,2,2,0.0266177869926,False,budget,budget,False,1083,195,7440,8
+item_placement_9919,ml4co_item_placement,item_placement:9919,ml4co:item_placement,ml4co,,,0.163285054347,0.229642465906,0.196463760126,2,2,0.0275905710005,False,budget,budget,False,1083,195,7440,8
+item_placement_9920,ml4co_item_placement,item_placement:9920,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.161645696483,0.0392993414298,0.100472518956,2,2,0.0264805839688,False,budget,budget,False,,,,
+item_placement_9921,ml4co_item_placement,item_placement:9921,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.174522625925,0.0160481634998,0.0952853947124,2,2,0.0273302695132,False,budget,budget,False,,,,
+item_placement_9922,ml4co_item_placement,item_placement:9922,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.0985758325821,0.0427659139357,0.0706708732589,2,2,0.0262032180035,False,budget,budget,False,,,,
+item_placement_9923,ml4co_item_placement,item_placement:9923,ml4co:item_placement,ml4co,,,0.393789146005,0.337658898006,0.365724022006,2,2,0.0255042210047,False,budget,budget,False,1083,195,7440,8
+item_placement_9924,ml4co_item_placement,item_placement:9924,ml4co:item_placement,,"ML4CO, not in the top half by mean P(300)",,0.203257525281,0.0083453806812,0.105801452981,2,2,0.0283776980068,False,budget,budget,False,,,,
+ca__2014-09-01_reserves_0,pglib_uc,pglib:ca__2014-09-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2014-09-01_reserves_1,pglib_uc,pglib:ca__2014-09-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2014-09-01_reserves_3,pglib_uc,pglib:ca__2014-09-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2014-09-01_reserves_5,pglib_uc,pglib:ca__2014-09-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2014-12-01_reserves_0,pglib_uc,pglib:ca__2014-12-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2014-12-01_reserves_1,pglib_uc,pglib:ca__2014-12-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2014-12-01_reserves_3,pglib_uc,pglib:ca__2014-12-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2014-12-01_reserves_5,pglib_uc,pglib:ca__2014-12-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2015-03-01_reserves_0,pglib_uc,pglib:ca__2015-03-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2015-03-01_reserves_1,pglib_uc,pglib:ca__2015-03-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2015-03-01_reserves_3,pglib_uc,pglib:ca__2015-03-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2015-03-01_reserves_5,pglib_uc,pglib:ca__2015-03-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2015-06-01_reserves_0,pglib_uc,pglib:ca__2015-06-01,pglib:ca,pglib,,,0.601148575361,1,0.80057428768,2,1,229.316789534,False,budget,budget,False,305664,379620,1079053,8
+ca__2015-06-01_reserves_1,pglib_uc,pglib:ca__2015-06-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2015-06-01_reserves_3,pglib_uc,pglib:ca__2015-06-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__2015-06-01_reserves_5,pglib_uc,pglib:ca__2015-06-01,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305664,379620,1079053,8
+ca__Scenario400_reserves_0,pglib_uc,pglib:ca__Scenario400,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305712,379620,1079101,8
+ca__Scenario400_reserves_1,pglib_uc,pglib:ca__Scenario400,pglib:ca,,"development / class-probe instance: permanently excluded (D-010, D-014)",pglib,1,1,1,2,0,300,False,budget,budget,False,,,,
+ca__Scenario400_reserves_3,pglib_uc,pglib:ca__Scenario400,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305712,379620,1079101,8
+ca__Scenario400_reserves_5,pglib_uc,pglib:ca__Scenario400,pglib:ca,pglib,,,1,1,1,2,0,300,False,budget,budget,False,305712,379620,1079101,8
+rts_gmlc__2020-01-27,pglib_uc,pglib:rts_gmlc__2020-01-27,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0311397699267,0.0350317286942,0.0330857493105,2,2,7.82780757654,False,budget,budget,False,,,,
+rts_gmlc__2020-02-09,pglib_uc,pglib:rts_gmlc__2020-02-09,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0313816724128,0.0397121116243,0.0355468920186,2,2,9.67894552497,False,budget,budget,False,,,,
+rts_gmlc__2020-03-05,pglib_uc,pglib:rts_gmlc__2020-03-05,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0259561770008,0.0315908496432,0.028773513322,2,2,7.8816250645,False,budget,budget,False,,,,
+rts_gmlc__2020-04-03,pglib_uc,pglib:rts_gmlc__2020-04-03,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0358643141225,0.0396111409783,0.0377377275504,2,2,9.08360660548,False,budget,budget,False,,,,
+rts_gmlc__2020-05-05,pglib_uc,pglib:rts_gmlc__2020-05-05,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.03359088979,0.0287938983222,0.0311923940561,2,2,8.87391626195,False,budget,budget,False,,,,
+rts_gmlc__2020-06-09,pglib_uc,pglib:rts_gmlc__2020-06-09,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0233939688838,0.0324090965207,0.0279015327023,2,2,8.35027868953,False,optimal,optimal,False,,,,
+rts_gmlc__2020-07-06,pglib_uc,pglib:rts_gmlc__2020-07-06,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.036947628654,0.030304672188,0.033626150421,2,2,9.83879382847,False,budget,optimal,False,,,,
+rts_gmlc__2020-08-12,pglib_uc,pglib:rts_gmlc__2020-08-12,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0293971026402,0.0317422730824,0.0305696878613,2,2,9.10544501152,False,optimal,optimal,False,,,,
+rts_gmlc__2020-09-20,pglib_uc,pglib:rts_gmlc__2020-09-20,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0358304173139,0.0289217938886,0.0323761056012,2,2,8.85280374598,False,budget,optimal,False,,,,
+rts_gmlc__2020-10-27,pglib_uc,pglib:rts_gmlc__2020-10-27,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0296586090314,0.036789076971,0.0332238430012,2,2,9.60845640549,False,budget,budget,False,,,,
+rts_gmlc__2020-11-25,pglib_uc,pglib:rts_gmlc__2020-11-25,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0609265084849,0.0381027656527,0.0495146370688,2,2,8.83993348206,False,budget,budget,False,,,,
+rts_gmlc__2020-12-23,pglib_uc,pglib:rts_gmlc__2020-12-23,pglib:rts_gmlc,,"PGLib, mean P(300) < 0.1 with solutions on both seeds",,0.0262176007496,0.0321558273363,0.0291867140429,2,2,7.55393770448,False,budget,budget,False,,,,

@@ -55,7 +55,7 @@ def write_hold(home: Path) -> Path:
     hold = home / ".config/cronrestore/hold-units"
     hold.parent.mkdir(parents=True)
     hold.write_text("other-unit until 2026-10-06T09:00:00+02:00\n"
-                    "ornith-vllm until 2026-10-06T07:45:00+02:00  # i-trea-ii window\n")
+                    "flashnext-tf until 2026-10-06T07:45:00+02:00  # i-trea-ii window\n")
     return hold
 
 
@@ -64,13 +64,13 @@ def test_restore_failed_health_exits_1_after_cleanup(home):
     r = run(home, "restore", STUB_HEALTH="fail")
     assert r.returncode == 1, r.stdout + r.stderr
     log = log_text(home)
-    assert "RESTORE FAILED: vllm=0 llamacpp=0" in log
+    assert "RESTORE FAILED: flashnext=0" in log
     c = calls(home)
     # the remaining steps still ran: canaries resumed, hold lines dropped, lease released, state lines logged
     assert any(x.startswith("hermes cron resume") for x in c)
     assert any(x.startswith("box-window release --who i-trea-ii (Claude Code)") for x in c)
     assert hold.read_text() == "other-unit until 2026-10-06T09:00:00+02:00\n"
-    assert "ornith-vllm is-active=active is-enabled=enabled" in log
+    assert "flashnext-tf is-active=active is-enabled=enabled" in log
 
 
 def test_restore_healthy_exits_0_and_renews_lease_first(home):
@@ -96,8 +96,9 @@ def test_restore_waits_for_runner_lock_then_starts_anyway(home):
     assert r.returncode == 0, r.stdout + r.stderr
     log = log_text(home)
     assert "still held after 1s; starting the servers anyway" in log
-    assert log.index("still held") < log.index("started ornith-vllm")
-    assert any(x.startswith("systemctl --user start ornith-vllm") for x in calls(home))
+    assert log.index("still held") < log.index("started flashnext-tf")
+    assert any(x.startswith("systemctl --user start flashnext-tf") for x in calls(home))
+    assert not any("ornith-vllm" in x or "llama-qwen38" in x for x in calls(home))   # Conflicts= would stop flashnext-tf
 
 
 def test_schedule_sets_onfailure_alert(home):
@@ -106,7 +107,7 @@ def test_schedule_sets_onfailure_alert(home):
     sr = [x for x in calls(home) if x.startswith("systemd-run ")]
     assert len(sr) == 1
     s = sr[0]
-    assert "--user --unit itrea-restore-serving --on-calendar 2026-10-07 07:30:00" in s
+    assert "--user --unit itrea-restore-serving --on-calendar 2026-10-07 07:30:00 --setenv=ITREA_WHO=i-trea-ii (Claude Code)" in s
     assert "-p OnFailure=agent-failure-alert@itrea-restore-serving.service.service" in s
     assert s.endswith(f"{SCRIPT} restore")
     assert run(home, "schedule").returncode == 2   # the time is required
@@ -116,13 +117,13 @@ def test_stop_holds_until_the_next_0745(home):
     r = run(home, "stop")
     assert r.returncode == 0, r.stdout + r.stderr
     lines = (home / ".config/cronrestore/hold-units").read_text().splitlines()
-    assert len(lines) == 2 and all(l.endswith("# i-trea-ii window") for l in lines)
+    assert len(lines) == 1 and all(l.endswith("# i-trea-ii window") for l in lines)
     until = datetime.fromisoformat(lines[0].split()[2])
     now = datetime.now().astimezone()
     assert (until.hour, until.minute, until.second) == (7, 45, 0)
     assert now < until <= now + timedelta(hours=24)   # never the 07:45 of the day after next
     assert [x for x in calls(home) if x.startswith("systemctl")] == \
-        ["systemctl --user stop ornith-vllm", "systemctl --user stop llama-qwen38"]
+        ["systemctl --user stop flashnext-tf"]
 
 
 def test_stop_respects_explicit_hold_until(home):

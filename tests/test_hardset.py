@@ -234,3 +234,72 @@ def test_real_candidate_lists():
     assert c["path"].str.startswith("data/").all()                       # repository-relative, symlinks kept
     solu = R.read_solu()
     assert sum(1 for e in solu.values() if e.kind == "infeasible") >= 7
+
+
+def test_pool_excludes_dev_and_classprobe_before_bucketing():
+    """D-010 / D-014: listed instances never enter the pool; instance level only, so a group mate stays eligible; the
+    stratum rules (ML4CO's top half) are computed before the exclusion (rule of 2026-11-15)."""
+    cands, runs, shapes = fake_inputs()
+    pool0, table0, _ = H.freeze(runs, cands=cands, shapes=shapes, excluded=set())
+    pick = pool0[(pool0["stratum"] == "miplib_opt") & (pool0["side"] == "test")].iloc[0]
+    ml = table0[table0["stratum"] == "ml4co"]["instance"].iloc[0]
+    excl = {str(pick["instance"]), str(ml)}
+    pool, table, rep = H.freeze(runs, cands=cands, shapes=shapes, excluded=excl)
+    assert not excl & set(pool["instance"])
+    row = table.set_index("instance").loc[sorted(excl)]
+    assert (row["excluded_reason"] == H.EXCLUDED_REASON).all() and (row["stratum"] == "").all()
+    assert rep["excluded_with_stratum"] == {str(pick["instance"]): "miplib_opt", str(ml): "ml4co"}
+    # ML4CO top half unchanged by the exclusion: every other ml4co-eligible instance stays eligible
+    assert set(table0.loc[table0["stratum"] == "ml4co", "instance"]) - excl == \
+        set(table.loc[table["stratum"] == "ml4co", "instance"])
+    # group mates of the excluded MIPLIB pick stay eligible
+    mates = table[(table["group"] == pick["group"]) & (table["instance"] != pick["instance"])]
+    assert (mates["excluded_reason"] != H.EXCLUDED_REASON).all()
+    _check_pool(pool)
+
+
+def test_run_order_test_side_interleaved_and_row_order_free():
+    cands, runs, shapes = fake_inputs()
+    pool, _, rep = H.freeze(runs, cands=cands, shapes=shapes, excluded=set())
+    t = pool[pool["side"] == "test"]
+    assert sorted(t["run_order"].astype(int)) == list(range(1, H.TEST_TOTAL + 1))
+    assert pool.loc[pool["side"] == "tuning", "run_order"].isna().all()
+    # input row order does not change it
+    pool2, _, _ = H.freeze(runs.sample(frac=1.0, random_state=7), cands=cands.sample(frac=1.0, random_state=8),
+                           shapes=shapes, excluded=set())
+    a = pool.set_index("instance")["run_order"]
+    b = pool2.set_index("instance")["run_order"]
+    pd.testing.assert_series_equal(a.sort_index(), b.sort_index())
+    # interleaved: in the first half of the order every stratum holds between 1/4 and 3/4 of its instances
+    first = t[t["run_order"] <= H.TEST_TOTAL / 2]
+    for st in H.STRATA:
+        k = (first["stratum"] == st.name).sum()
+        assert 0.25 * st.test <= k <= 0.75 * st.test, (st.name, k)
+    assert "20261112" in rep["run_order_rule"]
+
+
+def test_excluded_names_reads_both_tables():
+    names = H.excluded_names()
+    assert len(names) == 17 and {"glass4", "neos-3004026-krka"} <= names
+
+
+def test_weak_labels_and_look1_prefix():
+    pool = pd.DataFrame(dict(instance=[f"i{k}" for k in range(12)], side=["test"] * 10 + ["tuning"] * 2,
+                             run_order=list(range(10, 0, -1)) + [np.nan, np.nan],
+                             p_mean=[0.9, 0.1, 0.6, 0.7, 0.2, 0.8, 0.55, 0.3, 0.95, 0.5, 0.9, 0.9]))
+    runs = pd.DataFrame(dict(instance=[f"i{k}" for k in range(10)], set="w-cuopt", arm="A6F@wcu", seed=902, budget=300.0,
+                             pt=[0.1, 0.9, 0.5, 0.2, 0.7, 0.6, 0.0, 0.8, 0.4, 0.95]))
+    lab = H.weak_labels(pool, runs)
+    assert list(lab["w_scip"]) == [True, False, True, True, False, True, True, False, True, True, False, False]
+    assert list(lab["w_cuopt"][:10]) == [False, True, True, False, True, True, False, True, False, True]
+    assert lab["p_cuopt_s902"][10:].isna().all()
+    names, info = H.look1_prefix(lab, k=3)
+    # run order: i9 (S,C) i8 (S) i7 (C) i6 (S) i5 (S,C) -> 4 S, 3 C after 5
+    assert names == ["i9", "i8", "i7", "i6", "i5"] and info["w_cuopt"] == 3 and not info["shortfall"]
+    names, info = H.look1_prefix(lab, k=8)       # D-038: too few on a side -> all of that side's weak instances
+    # W_cuOpt = i1 i2 i4 i5 i7 i9 (6, < 8): the last in run order is i1 (position 9); W_SCIP has 7 < 8, last i0 (10)
+    assert len(names) == 10 and info["shortfall"] == {"w_scip": 1, "w_cuopt": 2}
+    names, info = H.look1_prefix(lab.assign(w_scip=lab["w_scip"] | (lab["side"] == "test")), k=8)
+    assert names[-1] == "i1" and len(names) == 9           # 10 W_SCIP: 8 reached by i2; all 6 W_cuOpt need i1
+    with pytest.raises(ValueError, match="missing or duplicated"):
+        H.weak_labels(pool, runs.iloc[1:])

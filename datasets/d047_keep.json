@@ -1,0 +1,46 @@
+[
+ {
+  "name": "bts4-cta",
+  "key": "bts4-cta",
+  "on_profile": true,
+  "group": "bts",
+  "cls": "keep",
+  "best120": 771697.46223117,
+  "best60": 771697.46223117,
+  "gap": 0.9131,
+  "n_distinct": 1778
+ },
+ {
+  "name": "hgms30",
+  "key": "hgms30",
+  "on_profile": true,
+  "group": "hgms",
+  "cls": "keep",
+  "best120": -17036.79130085166,
+  "best60": -17036.79130085166,
+  "gap": 0.6158,
+  "n_distinct": 2970
+ },
+ {
+  "name": "stockholm",
+  "key": "stockholm",
+  "on_profile": true,
+  "group": "stockholm",
+  "cls": "keep",
+  "best120": 161.0,
+  "best60": 161.0,
+  "gap": 0.2484,
+  "n_distinct": 6
+ },
+ {
+  "name": "minutedispatchstrategy",
+  "key": "minutedispatchstrategy",
+  "on_profile": false,
+  "group": "minutedispatch",
+  "cls": "keep",
+  "best120": 3573.401713319137,
+  "best60": 3573.401713319137,
+  "gap": 0.1297,
+  "n_distinct": 242
+ }
+]

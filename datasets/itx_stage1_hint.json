@@ -1,0 +1,231 @@
+{
+ "rule": "ratio of means of call-clock pt_gams A9/A6F over the 15 <= 0.95 (D-024 (b), decided with the exposed instances)",
+ "verdict": "NO HINT",
+ "with_exposed": {
+  "n": 15,
+  "mean_pt_gams_A9": 0.9993477386322842,
+  "mean_pt_gams_A6F": 0.5778027097351472,
+  "ratio": 1.729565683571066,
+  "a9_better": 4,
+  "a9_worse": 10,
+  "ties": 1
+ },
+ "without_exposed": {
+  "n": 13,
+  "mean_pt_gams_A9": 0.9242735715142862,
+  "mean_pt_gams_A6F": 0.5913716527147301,
+  "ratio": 1.5629318166864241,
+  "a9_better": 4,
+  "a9_worse": 8,
+  "ties": 1
+ },
+ "without_failed_pairs": {
+  "n": 15,
+  "mean_pt_gams_A9": 0.9993477386322842,
+  "mean_pt_gams_A6F": 0.5778027097351472,
+  "ratio": 1.729565683571066,
+  "a9_better": 4,
+  "a9_worse": 10,
+  "ties": 1
+ },
+ "kept_failed": {
+  "A9": 0,
+  "A6F": 0
+ },
+ "provenance": {
+  "A9_run_hash": "a589984bf24f",
+  "A9_prereg_tag": "f2450ec55aa8f28bbe89617d0ed60c5b47105b12",
+  "A9_split": "ext",
+  "A9_base_hash": [
+   "835c7c5a249c"
+  ],
+  "A9_git_rev": [
+   "0fc38f357a3872b1e62680de3c3d2e8a7bdc2a44",
+   "172f30c2fd76c90fd34def48e4f2ed6aa0e2f470"
+  ],
+  "A6F_run_hash": "06adc3cf3ca4",
+  "A6F_prereg_tag": "f2450ec55aa8f28bbe89617d0ed60c5b47105b12",
+  "A6F_split": "ext",
+  "A6F_base_hash": [
+   "9ac4a93bf93b"
+  ],
+  "A6F_git_rev": [
+   "0fc38f357a3872b1e62680de3c3d2e8a7bdc2a44",
+   "172f30c2fd76c90fd34def48e4f2ed6aa0e2f470"
+  ]
+ },
+ "per_instance": [
+  {
+   "instance": "academictimetablesmall",
+   "exposed": false,
+   "A9": 0.252353,
+   "A9_status": "completed",
+   "A9_run_id": "academictimetablesmall__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.171028,
+   "A6F_status": "completed",
+   "A6F_run_id": "academictimetablesmall__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "bab2",
+   "exposed": false,
+   "A9": 1.747451,
+   "A9_status": "completed",
+   "A9_run_id": "bab2__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.52955,
+   "A6F_status": "completed",
+   "A6F_run_id": "bab2__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "dws008-01",
+   "exposed": false,
+   "A9": 1.408253,
+   "A9_status": "completed",
+   "A9_run_id": "dws008-01__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.522292,
+   "A6F_status": "completed",
+   "A6F_run_id": "dws008-01__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "highschool1-aigio",
+   "exposed": false,
+   "A9": 1.248646,
+   "A9_status": "completed",
+   "A9_run_id": "highschool1-aigio__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 1.00623,
+   "A6F_status": "completed",
+   "A6F_run_id": "highschool1-aigio__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "markshare2",
+   "exposed": false,
+   "A9": 0.948585,
+   "A9_status": "completed",
+   "A9_run_id": "markshare2__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.933309,
+   "A6F_status": "completed",
+   "A6F_run_id": "markshare2__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "momentum1",
+   "exposed": false,
+   "A9": 0.412275,
+   "A9_status": "completed",
+   "A9_run_id": "momentum1__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 1.069487,
+   "A6F_status": "completed",
+   "A6F_run_id": "momentum1__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "neos-1354092",
+   "exposed": false,
+   "A9": 1.208963,
+   "A9_status": "completed",
+   "A9_run_id": "neos-1354092__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.328909,
+   "A6F_status": "completed",
+   "A6F_run_id": "neos-1354092__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "neos-3216931-puriri",
+   "exposed": true,
+   "A9": 2.0,
+   "A9_status": "completed",
+   "A9_run_id": "neos-3216931-puriri__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.48974,
+   "A6F_status": "completed",
+   "A6F_run_id": "neos-3216931-puriri__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "neos-4722843-widden",
+   "exposed": false,
+   "A9": 0.087371,
+   "A9_status": "completed",
+   "A9_run_id": "neos-4722843-widden__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.326349,
+   "A6F_status": "completed",
+   "A6F_run_id": "neos-4722843-widden__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "ns1644855",
+   "exposed": false,
+   "A9": 0.068298,
+   "A9_status": "completed",
+   "A9_run_id": "ns1644855__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.17633,
+   "A6F_status": "completed",
+   "A6F_run_id": "ns1644855__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "peg-solitaire-a3",
+   "exposed": false,
+   "A9": 2.0,
+   "A9_status": "completed",
+   "A9_run_id": "peg-solitaire-a3__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 2.0,
+   "A6F_status": "completed",
+   "A6F_run_id": "peg-solitaire-a3__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "square41",
+   "exposed": false,
+   "A9": 0.364216,
+   "A9_status": "completed",
+   "A9_run_id": "square41__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.227317,
+   "A6F_status": "completed",
+   "A6F_run_id": "square41__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "square47",
+   "exposed": true,
+   "A9": 0.97466,
+   "A9_status": "completed",
+   "A9_run_id": "square47__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.489469,
+   "A6F_status": "completed",
+   "A6F_run_id": "square47__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "supportcase19",
+   "exposed": false,
+   "A9": 2.0,
+   "A9_status": "completed",
+   "A9_run_id": "supportcase19__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.009601,
+   "A6F_status": "completed",
+   "A6F_run_id": "supportcase19__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  },
+  {
+   "instance": "triptim1",
+   "exposed": false,
+   "A9": 0.269146,
+   "A9_status": "completed",
+   "A9_run_id": "triptim1__A9@v1c2610__s2000__600s__a589984bf24f",
+   "A6F": 0.38743,
+   "A6F_status": "completed",
+   "A6F_run_id": "triptim1__A6F@v1c2610__s2000__600s__06adc3cf3ca4"
+  }
+ ],
+ "requeues": [
+  {
+   "run_id": "supportcase19__A9@v1c2610__s2000__600s__a589984bf24f",
+   "cause": "compiled_on_clock",
+   "reason": "compiled_on_clock: compiled_on_clock: 2 CUDA cache entries after t0 (3/d/f9d92d7bafca05, a/3/e66dc563083ad6); CuPy cache",
+   "status_before": "void",
+   "at": "2026-11-17T22:07:05.171640+01:00"
+  }
+ ],
+ "a0_coverage": "15 of 15",
+ "inputs": {
+  "runs_sha256": "8eeed5e52fe57b95c907e8113b845dd549c41299af103aa621d132172b02ad0c",
+  "strata_sha256": "04b421521d12966054961216c2cf4eaa567e3216209c85ac335c576ced08dab8",
+  "job_file_sha256": "618d746108f5efc723a466aae4b3a54f18e702b4770914d9fd48ea56bae934de",
+  "void_log_sha256": "c8f1b6119bcbec93dc506703d71708ac0662e2719e251945f4a6531968d439a4",
+  "pool_status": {
+   "logs/pool-status-1117b.json": "bb2db1becfdf148ee8908e4e6746aaf929c034100477bf1157d5a9707f5e940d",
+   "logs/pool-status-1118a-stage1.json": "76172adeb26261dbfb52b21d8b9b06847cd9b3c847d6a72c5d85563920da2a4d"
+  },
+  "git_rev": "807791776e6c9c3a4d18eafe8e0bc40817338559",
+  "read_at": "2026-11-18T11:31:40+01:00"
+ }
+}

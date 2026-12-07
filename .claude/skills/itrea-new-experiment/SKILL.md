@@ -36,7 +36,7 @@ description: >
     act is a complete test, not a stage 1. State any assumption the selection rests on (D-022: cuOpt uses the MIP gaps
     only as a termination test — not verified) and let the wider guard carry its check.
   - **The hint is written before the runs start:** one one-sided threshold on the targeted runs' own data (e.g. v1
-    stage 1's ratio of call-clock `pt_gams` A9 / A6F ≤ 0.95 on the panel + the 5 no-solution instances, D-024's
+    stage 1's ratio of call-clock `pt_gams` A9 / A6F ≤ 0.95 on the stage-1 set (D-035: the 15-instance panel, which holds the one no-solution instance; 26.08: the 20-panel + 5), D-024's
     addendum; C1's hint is the counterexample — its threshold, ratio of means ≤ 0.95 on the fixed 11, was fixed at
     15:28:42 after the itx-r13 pool had started at 15:16:11, with 7 of 58 runs done and none read: a near miss, logged
     in the incident log of the private operations repository), the fixed instance set it reads (never
@@ -53,7 +53,9 @@ description: >
     second amendment: 7 of 58 done, none read). After any reading, a change is a stated deviation or a new record,
     never a silent re-reading.
   - **Breadth no decision reads is not run** (D-024 rule 4): A0 runs only on the instances a comparison reads (v1: the
-    81 of H_cu ∪ W_SCIP unseen, the stage-1 instances first; with no hint only the 25 stage-1 instances, D-024 (f)).
+    instances of H_cu ∪ W_SCIP unseen, the stage-1 instances first; with no hint only the stage-1 instances, D-024
+    (f)). On D-035's sets (`datasets/mipfeas_strata.csv` since 2026-11-03) that is 71 and 15; on the 26.08 sets
+    (`datasets/mipfeas_strata_2608.csv`, from which the committed A0 files were written) 81 and 25.
 - Timeline (D-019, GitHub milestones `C1 checkpoint (2026-10-23)` and `v1 (end of November 2026)`): development on cuOpt
   26.08 closes at C1, **Sat 2026-10-17** (moved from Fri 10-23 by D-019's addendum of 2026-10-15, Berk: "Assume we are
   wrapping up phase 1 on Saturday"; the milestone keeps its old name); v1 (A9 frozen) runs its confirmatory test and the MIPfeas run under prereg-v2

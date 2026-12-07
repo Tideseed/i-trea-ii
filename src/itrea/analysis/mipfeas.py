@@ -80,6 +80,12 @@ GAMS_DIR = DATA / "mipfeas" / "gams-2026-09-16"
 GAMS_COL = "cuopt-gb10"                    # primalintegral.csv: cuOpt 26.08 on the GB10 (their published row)
 GB10_2608 = "gb10_cuopt-26-08"             # the same run's traces
 OTHER_RUNS = (("GB10 cuOpt 26.04", "gb10_cuopt-26-04"), ("B200 cuOpt 26.08", "b200_cuopt-26-08"))
+# D-035: GAMS's October 2026 archive (all solvers on a GB10 machine; cuOpt 26.10 with Threads 24, the CPU solvers with
+# Threads 10) — the source of D-021's strata since 2026-11-03; GAMS_DIR stays September's (D-020 / M4 read it)
+GAMS_DIR_2610 = DATA / "mipfeas" / "gams-2026-10-30"
+GAMS_COL_2610 = "cuopt"                    # its primalintegral.csv column: cuOpt 26.10 on the GB10
+GB10_2610 = "gb10_cuopt-26-10"             # the same run's traces
+GB10_SCIP1010 = "gb10_scip-soplex-10-1-0"  # SCIP 10.1.0 on the GB10, Threads 10
 TRC_COLUMNS = ["lineNum", "seriesID", "node", "seconds", "bestFound", "bestBound"]
 ARM, SET, SEED, BUDGET = "A6m", "mipfeas", 0, 600.0
 SHIFT = M.MIPFEAS_SHIFT

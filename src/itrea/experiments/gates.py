@@ -42,7 +42,8 @@ THERMAL_WAIT_C_CPU = 86.0  # CPU-only runs (no GPU process) may start below this
                            # 10-06 addendum (88 gave 8 pauses in 24 min) and D-021 R24. Pause/resume (92/80 °C) unchanged.
 THERMAL_PAUSE_C = 92.0     # pause the run set at or above this ...
 THERMAL_RESUME_C = 80.0    # ... until below this
-SERVING_UNITS = ("ornith-vllm", "llama-qwen38")   # the host's two local LLM servers (vLLM :8094, llama.cpp :8092)
+SERVING_UNITS = ("flashnext-tf",)   # the host's local LLM server since 2026-11-02 (TensorFold :8096; it replaced
+                                    # ornith-vllm + llama-qwen38, which it Conflicts= with: starting either stops it)
 # fan-governor's rest flag (host convention since 2026-10-02, Berk: "allow the spark to recover some … fans should not
 # go max for prolonged periods"): written after 30 min of continuous fan MAX, removed once the fan is back on AUTO (idle
 # and cool) and the rest has lasted its length (escalating 10–30 min). Launchers start nothing new while it exists.

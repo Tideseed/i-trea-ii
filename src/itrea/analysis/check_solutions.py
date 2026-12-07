@@ -240,8 +240,10 @@ class NameMap:
 
 # ---------------------------------------------------------------------------------------------------- check
 def check_vector(model: Model, x: np.ndarray, obj_reported: float | None = None, tol: float = TOL,
-                 unknown_vars: int = 0, missing_vars: int = 0) -> dict:
-    """Check one vector given in MODEL order. Returns the verdict and the worst violations (see module docstring)."""
+                 unknown_vars: int = 0, missing_vars: int = 0, int_tol: float | None = None) -> dict:
+    """Check one vector given in MODEL order. Returns the verdict and the worst violations (see module docstring).
+    `int_tol` (default: `tol`) is the integrality tolerance alone, for D-037's sensitivity column "integrality 1e-5,
+    bounds and rows at 1e-6"; it never changes the rule's verdict when left at its default."""
     x = np.asarray(x, dtype=np.float64)
     reasons = []
     if not np.all(np.isfinite(x)):
@@ -264,7 +266,7 @@ def check_vector(model: Model, x: np.ndarray, obj_reported: float | None = None,
     xi = x[model.isint]
     frac = np.abs(xi - np.round(xi))
     worst_int = float(frac.max(initial=0.0))
-    int_bad = bool(np.any(frac > tol))
+    int_bad = bool(np.any(frac > (tol if int_tol is None else int_tol)))
     # rows: float pass + rigorous error bound, exact re-check where the float verdict could be wrong
     act = model.A @ x
     err = (model.row_nnz + 1.0) * EPS * (model.absA @ np.abs(x)) + 1e-300
@@ -335,12 +337,12 @@ def _f(v) -> float | None:
 
 
 def check_named(model: Model, names: list[str], x: np.ndarray, obj_reported: float | None = None,
-                tol: float = TOL, name_map: NameMap | None = None) -> dict:
-    """Check a vector given in the producer's order `names`."""
+                tol: float = TOL, name_map: NameMap | None = None, int_tol: float | None = None) -> dict:
+    """Check a vector given in the producer's order `names` (`int_tol`: see `check_vector`)."""
     nm = name_map or NameMap(model, names)
     x = np.asarray(x, dtype=np.float64)
     return check_vector(model, nm.to_model(x), obj_reported, tol, unknown_vars=int(nm.unknown.size),
-                        missing_vars=int(nm.missing))
+                        missing_vars=int(nm.missing), int_tol=int_tol)
 
 
 def check_sol_json(model: Model, sol_path: str | os.PathLike, obj_reported: float | None = None,
@@ -416,11 +418,11 @@ def check_incumbents(npz_path: str | os.PathLike, instance: str, producer: str, 
                      tol: float = TOL) -> list[dict]:
     """One row per incumbent in an incumbents.npz. A model the checker cannot read leaves every row unchecked
     (`checked` False, `ok` False) with the reason."""
-    from itrea.trace import load_incumbents
+    from itrea.trace import iter_incumbents
 
     cache = cache or ModelCache()
     reader = reader_for(producer)
-    names, recs = load_incumbents(npz_path)
+    names, recs = iter_incumbents(npz_path)   # one dense vector at a time (2026-11-28: memory + O(n^2) fix)
     base = dict(producer=producer, reader=reader)
     try:
         model = cache.get(instance, reader)

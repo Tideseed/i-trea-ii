@@ -301,5 +301,8 @@ never from literals.
   A0@v1 × 230,
   `--layout screen --cpu-lanes 4`), `itx-m6` / `itx-m6a` (`jobs/itx-m6.jsonl`, `jobs/itx-m6a.jsonl`, `--layout screen
   --cpu-lanes 4` / `1`; the screen layout's single-core X925 lanes need no E0 flag, the pair layout's `--cpu-lanes`
-  does). The instance sets come from `datasets/mipfeas_strata.csv` (`itrea.analysis.itx_strata`). Memory under itx1
+  does). The instance sets come from `datasets/mipfeas_strata.csv` (`itrea.analysis.itx_strata`; D-035's October
+  table since 2026-11-03). The committed `jobs/itx-a0.jsonl` and `jobs/itx-a0-81.jsonl` were written from the kept
+  26.08 table `datasets/mipfeas_strata_2608.csv`; `itx-a0` does not overwrite an existing file under `jobs/` without
+  `--force`, and `--instances a,b` writes only the named instances (same run ids). Memory under itx1
   = under ext: A9 97, A2F 78, A6F 69 GB; A0 9 GB per lane plus the 20-GB reserve once (4 lanes: 56 GB).

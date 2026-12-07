@@ -948,3 +948,509 @@ four-seed result above. Record: [[D-033 C1 go — phase 1 closes with configs-fr
   no run read it and the final text (d50c03c) was committed before any C1 re-read run. Lesson: stage named files, not
   `vault/`, while an agent edits the vault.
 - Day totals of W-1015 (07:05–18:04): 153 completed, 1 failed, 2 void over 8 pools (journal 2026-10-15 17:30).
+
+## D-040 — cuOpt alone on A9's 3-thread A725 footprint (2026-11-18 11:53–12:24, W-1118a)
+- Arms × instances × seeds: A6@d040 (cuOpt alone, cores 1–3, 3 threads, itx1, 600 s) × supportcase19, neos-3216931-puriri,
+  dws008-01 × seed 2000; compared with stage 1's A6F and A9 runs of the same instance and seed. Pool
+  20261118-115336-207697, commit bc5ab2f, 3 / 3 completed, 0 void, 0 `compiled_on_clock`; flashnext-tf stopped.
+- First cuOpt incumbent A6F (5 threads on F) / A6 (3 threads, alone) / inside A9: supportcase19 2.88 s / none / none;
+  puriri 12.3 s / none / none; dws008-01 39.2 / 54.2 / 416.6 s. Presolve A6F / A6 / A9: — / 12.7 / 24.1, 4.5 / 3.4 / 62.8,
+  7.5 / 9.9 / 125.7 s.
+- Verdict by D-040's rule: **footprint is the cause** (none in 600 s on two instances); stated beside it: the EA's GPU
+  co-running is what slows presolve 2–19× and dws008-01 10.6× (the 3-thread footprint alone: 1.4×). One seed per cell.
+  Report: `python tools/d040_report.py`. Record: [[D-040 Is it the footprint or the EA — cuOpt alone on A9's 3-thread A725 footprint, three stage-1 instances]].
+
+## D-042 stages 0, 1 and 3 — where cuOpt alone struggles, and whether A10 feeds it there (2026-11-25, 14:26–17:58)
+Development, descriptive (D-010 § 3). Decided by Fable 5.2 under Berk's delegation (D-042 § 8); aim D-043.
+- **Stage 0 (existing runs, `datasets/runs.parquet`):** cuOpt alone's seed-to-seed spread, bounded d of seed-mean P:
+  median 0.03–0.09, 90th percentile 0.19–0.46 per run set (120 s sets; pa-look1 300 s: median 0.090, p90 0.258, n 27).
+- **Stage 1a** (pools 20261125-142937-683445, -170907-1467822; `jobs/d042-s1a*.jsonl`, A6F × 120 s × seed 3001;
+  `tools/d042_s1.py`, rule fixed in D-042 § Today): 23 of 24 read (amaze22012-07-04i unreadable by HiGHS, dropped; it
+  halted the first pool). **Hard for cuOpt 14 of 23**: N xmas10-2, neos-3237086-abava; G polygonpack5-15 0.127,
+  fastxgemm-n3r23s5t6 0.996, nag 0.262, sct1 0.115, cdma 0.316, pb-grow22 1.000, tbfp-bigm 0.131, neos-4335793-snake
+  0.649, adult-regularized 0.104; FERC UC _lw 06-01 / _hw 01-01 / _lw 11-02 by the weak no-reference proxy
+  (first-to-last improvement 0.57 / 0.71 / 0.58 — cuOpt still improving, not stalled); easy 9. No class L.
+- **Stage 1b** (pool 20261125-153202-982718, 12 / 12, 300 s, seeds 3002 / 3003): gap 120 s → 300 s unchanged —
+  fastxgemm 0.996 ×2, pb-grow22 1.000 ×2, nag 0.262 ×2, cdma 0.517 / 0.600, snake 0.597→0.557 / 0.620→0.614;
+  xmas10-2 no solution in all 3 seeds. **cuOpt alone stalls**, with a near-zero seed spread.
+- **Stage 3** (pool 20261125-172750-1548082, 6 / 6, A10 frozen-v2 × 300 s × seed 3002, `jobs/d042-s3.jsonl`):
+  useful offers (better on arrival AND handed over by SET) **0 of 5** class-G → **KILL: A10 as built is out for
+  stalled instances.** Mechanism: on cdma the EA found a solution 14.8 % better than cuOpt's stalled best (163 s) and
+  offered it; cuOpt never took it (0 `offer_recv`) — its solution callback only asks for outside solutions when its own
+  search improves, and a stalled cuOpt never improves. The other 4 class-G: the EA found nothing beyond cuOpt's
+  (pb-grow22: the trivial 0). xmas10-2: the EA found no solution either. Beside it, cuOpt inside A10 ended worse than
+  alone at the same seed on cdma (0.849 vs 0.517) and nag (0.511 vs 0.262); presolve within 1.5 × + 2 s on all 6.
+- **Consequence:** feeding a stalled cuOpt needs a path that does not wait for cuOpt's own improvement (MIP start on a
+  restart, D-042 stage 2's oracle first). Best-known solution files for the oracle need a download (Berk).
+
+## D-042 stage 2 (oracle, MIP start) — a stalled cuOpt keeps a handed solution but does not build on it (2026-11-25, 20:3x–21:02)
+Development, descriptive. `tools/d042_oracle.py` (rule in its docstring, fixed before the runs), `logs/d042-oracle.jsonl`;
+unit `itrea-chain-1125f`; cuOpt 26.10, 5 threads on F, seed 3002, 120 s per run; starts = MIPLIB solution files
+(Berk's yes 19:5x), each checked with D-037's checker first.
+
+| instance | cuOpt alone (noop) | mid start → final | best start → final |
+|---|---|---|---|
+| fastxgemm-n3r23s5t6 | 49,084 | 27,087 → 27,087 | 174 → 174 |
+| pb-grow22 | 0 | −82,358 → −82,358 | −449,536 → −449,536 |
+| neos-4335793-snake | 67 | 43 → **41** | 27 → 27 |
+| cdma | −5.50e15 | −2.12e16 → refused by cuOpt (error 4, start violates its bound check) | −2.31e16 → −2.31e16 |
+| nag | 1,260 | 1,035 → refused by cuOpt (error 4) | 930 → 930 |
+| xmas10-2 | no solution | −489 → −489 | −497 → −497 |
+
+- **Intake** (mid): 4 of 6 (best: 6 of 6) → passes (≥ 4). **Lift** (cuOpt ends better than the mid start): **1 of 6**
+  (snake, 43 → 41) → fails (< 2). **Verdict by the rule: the line "feed a stalled cuOpt by restart" CLOSES.**
+- Reading: a restart transfers a solution intact (and on xmas10-2 gives cuOpt a solution it never finds alone), but
+  cuOpt adds almost nothing on top of it in 120 s: whatever helps cuOpt here would have to come from the supplier's
+  own search. In stage 3 the EA beat cuOpt's stall on 1 of 6 (cdma).
+- Two mid starts that pass D-037's checker at 1e-6 were refused by cuOpt's own validation (cdma, nag); not diagnosed.
+
+## D-042 stage 3b block 1 — A9 on the six stalled instances: 1 win of 6 → KILL (2026-11-26, 11:26–11:56)
+Development, descriptive. Pool 20261126-112605-2416070 (6 / 6), A9 frozen-v2, 300 s, seed 3002, `jobs/d042-s3b.jsonl`;
+read by `tools/d042_s3b.py` (rule: D-042 § 8 addendum 3; control = A6F 1b seeds 3002 / 3003, raw streams).
+
+| instance | A9 best (by) | cuOpt alone 1b (3002 / 3003) | cuOpt inside A9 | EA gens | win |
+|---|---|---|---|---|---|
+| fastxgemm-n3r23s5t6 | 44,102 (EA, 298.6 s) | 46,111 / 47,084 | 49,084 | 27 | **yes** (−4.4 %) |
+| pb-grow22 | 0 (cuOpt) | 0 / 0 | 0 | 250 | no |
+| neos-4335793-snake | 89 (cuOpt) | 61 / 70 | 89 (presolve 270 s) | 631 | no (worse) |
+| cdma | −9.87e15 (cuOpt) | −1.20e16 / −9.91e15 | −9.87e15 (presolve 119 s) | 25 | no |
+| nag | 1,380 (EA via SCIP) | 1,260 / 1,260 | 1,380 | 21 | no (worse) |
+| xmas10-2 | none | none / none | none | 2,012 | no |
+
+- **Wins 1 of 6 < 2 → KILL**: the niche search on stalled MIPLIB instances ends; block 2 does not run (D-042 § 8
+  addendum 3). The one win (fastxgemm) came from the EA's own search at the end of the run, after 27 generations.
+- With its own core the EA still ran few generations on the large instances (21–27 on fastxgemm, cdma, nag) and found
+  no first solution on xmas10-2 in 2,012 generations; cuOpt inside A9 was slower and worse than alone (presolve 270 s on
+  snake, 119 s on cdma; worse final on snake and nag) — the D-040 footprint cost again.
+
+## W1 replication, seed 3003 — both readings repeat (2026-11-26, 12:34–13:34)
+Unit `itrea-chain-1126b`. Stage 3b (pool 20261126-123452-2754454, 6 / 6, A9 × 300 s): **1 win of 6 again, same
+instance** — fastxgemm-n3r23s5t6 43,114 (EA) vs cuOpt alone 46,111 / 47,084 (31 generations); snake 77 and nag 1,380
+worse than alone; cdma −7.03e15 vs −1.20e16 / −9.91e15 (worse); pb-grow22 0 = 0; xmas10-2 none.
+Oracle (`logs/d042-oracle-s3003.jsonl`, 120 s): intake 4 of 6 (cdma and nag moderate starts again refused, error 4),
+best 6 of 6; lift **1 of 6 again, same instance** (snake 43 → 40). Both seeds agree on every verdict.
+
+## The two refused MIP starts — diagnosed (2026-11-26, CPU)
+cuOpt 26.10 refused the MIPLIB moderate starts for cdma and nag (error 4, "Initial solution violates variable bounds")
+because they sit marginally outside variable bounds: cdma 22 values below a lower bound by up to 1.47e-8 and 4 above an
+upper bound by up to 2e-13; nag 6 values below a lower bound by up to 1.6e-8. D-037's checker accepts them (1e-6).
+So cuOpt's start validation uses an exact (or ~1e-9) bound test, tighter than its own feasibility tolerance — a
+usability point, not a wrong answer. Remedy on our side: clip a start to its bounds before handing it over (not yet
+re-run on the GPU).
+
+## Re-read on CHECKED incumbents (build-runs 2026-11-26 23:18) — cdma flips; milo becomes class N (2026-11-27)
+D-042 § 8 addendum 3's rule reads checked incumbents; the 11-25/11-26 readings used cuOpt's raw stream. After
+`itrea.analysis.build_runs` (D-037 checker, 1e-6):
+- **cuOpt's own cdma incumbents fail the checker** (cuOpt alone: 4 of 7 at s3001, 2 of 5 at s3002, 6 of 10 at s3003).
+  Checked cuOpt-alone best on cdma at 300 s: −1.58e15 (s3002) / −4.41e15 (s3003), not −1.20e16 / −9.91e15.
+- **Stage 3b on checked incumbents:** seed 3002 — cdma A9 best −7.81e15 (the EA's own) beats both checked A6F seeds by
+  far → **2 wins of 6 (fastxgemm, cdma) = PASS**; seed 3003 — cdma A9 checked best −1.06e15 (worse) → 1 of 6. The two
+  seeds now disagree; the raw-stream KILL of 11-26 does not stand as read.
+- **Stage 1a:** milo-v12-6-r1-75-1 easy → **N** (its only incumbent fails the checker); cdma gap 0.316 → 0.791 (1b
+  0.936 / 0.822). Hard for cuOpt: **15 of 23**. Other classes unchanged.
+- The oracle's cdma noop numbers are raw too; re-read owed.
+
+## Failed cuOpt incumbents diagnosed (D-042 § 8 addendum 4 item 3; CPU, 2026-11-27 23:xx)
+- **cdma (18 failed incumbents, all reported by cuOpt; A6F and inside A9, all seeds):** every one violates 2–4 rows
+  with worst relative row violation **1.0** under both readers (HiGHS and SCIP agree); bounds and integrality are
+  clean, objective recomputes. Not a tolerance effect: these points are infeasible on whole rows. Candidate cuOpt
+  defect (the 1e16 objective scale is a suspect); an upstream note needs Berk's yes and a minimal repro first.
+- **milo-v12-6-r1-75-1 (1 failed):** worst relative row violation 2e-6 — a tolerance effect at cuOpt's level;
+  at 1e-5 it would pass (its class would return to easy).
+- Owed: the oracle's cdma rows on checked values.
+- Stage 3c (FERC, addendum 4 item 5) is scheduled: timer `itrea-chain-1128a` 2026-11-28 07:30 (`jobs/d042-s3c.jsonl`).
+
+## D-042 stage 3c — FERC unit commitment, A9 vs cuOpt alone: 0 wins of 3 → KILL; screening ends (2026-11-28, 11:53–12:28)
+Development, descriptive. Pool 20261128-115307-3676951 (6 / 6), {A9 frozen-v2, A6F} × ferc__2015-06-01_lw,
+ferc__2015-01-01_hw, ferc__2015-11-02_lw × seed 3002 × 300 s, `jobs/d042-s3c.jsonl`; checked incumbents via
+`tools/d042_fastcheck.py` (D-037 verdict function, 7,638 incumbents, **0 failed**, 363 s); read by `tools/d042_s3c.py`
+(D-042 § 8 addendum 4 item 5; reference = best checked objective over both arms).
+
+| instance | P(300) A9 | P(300) cuOpt alone | d | A9 final (by) | cuOpt alone final | cuOpt inside A9 | EA gens |
+|---|---|---|---|---|---|---|---|
+| ferc__2015-06-01_lw | 0.587 | 0.347 | −0.408 | 131,149,147 (EA) | **64,159,970** | 136,602,271 | 34 |
+| ferc__2015-01-01_hw | 0.701 | 0.232 | −0.669 | 261,260,356 (EA) | **84,690,041** | 284,903,403 | 27 |
+| ferc__2015-11-02_lw | 0.201 | 0.074 | −0.632 | 130,183,852 (EA) | **120,593,283** | 130,184,218 | 31 |
+
+- **0 wins of 3 → KILL** (addendum 4 item 5): screening ends; W1 and the v1 report are the output. cuOpt alone ends
+  2–3× better on two cases. Inside A9, cuOpt on its 3-core share is far worse than alone, and the EA (27–34
+  generations) improves cuOpt's stream only slightly — the footprint cost (D-040) dominates on these 2.2 M-nonzero cases.
+- Tooling: the run-level checker (`check_solutions` CLI, and `build_runs`) took > 1.5 h on these files because
+  `itrea.trace.load_incumbents` indexes the lazily-loaded npz inside its loop (re-decompressing `ptr/idx/val` per
+  incumbent: quadratic). `tools/d042_fastcheck.py` loads each array once (same verdict function): 6 min.
+
+## cuOpt 26.10.0 returns infeasible points on singleton rows with large coefficients (2026-11-29, repro + cdma)
+Descriptive; supersedes the 11-27 "candidate defect" note (§ "Failed cuOpt incumbents diagnosed").
+- **cdma (HiGHS read):** five singleton rows `-1.2e6 * x <= rhs` on binaries id31..id35, rhs −7, −11, −11, −12, −13
+  (implied bounds 5.8e-6, 9.2e-6, 9.2e-6, 1.0e-5, 1.08e-5). In the 3 cuOpt-alone runs (d042-s1a s3001, d042-s1b
+  s3002 / s3003), **12 of 22** reported incumbents fail D-037; every violated row is one of the −7 / −11 / −12 rows
+  (x = 0); the −13 row (bound 1.08e-5) is never violated. Best failing −1.70e16 vs best valid −5.19e15 (s3001); the
+  best known feasible value is −2.48e16 (MIPLIB), so the infeasible points are better only than cuOpt's own valid ones.
+- **Final returned solution, not only callback incumbents** (`tools/cuopt_cdma_final_check.py`, 120 s, seed 3002,
+  `datasets/cuopt_cdma_final_check.jsonl`): default settings → final −1.24e16, **fails the check (2 rows)**, 5 of 8
+  incumbents fail; presolve 0 + `mip_integrality_tolerance` 1e-9 → final −5.56e14, passes, 0 of 2 fail.
+- **Toy model** (`tools/cuopt_singleton_repro.py`, `datasets/cuopt_singleton_repro_output.txt`): `min x, x binary,
+  -a x <= -7`. cuOpt 26.10.0 OPTIMAL x = 0 for a ≥ 7e5 (bound ≤ 1.0e-5), x = 1 for a ≤ 5e5 (bound ≥ 1.4e-5); x = 0 with
+  presolve default / 1 / 2, at integrality tolerance 1e-5 or 1e-9; presolve 0: x = 7e-6 (default tol) or x = 1 (1e-9).
+  HiGHS 1.15.1 and SCIP 10 (PySCIPOpt 6.2.1) return x = 1 throughout. Mechanism not traced in the source; the cut-off
+  equals PaPILO's hard-coded `feastol = 1e-5` (NVIDIA/cuopt#1502). Version frozen at 26.10.0 (Berk 11-29); 26.10.1
+  (11-12) moved the PaPILO pin and dropped a local integrality-guard patch — not tested.
+
+## D-044 — relay precondition: the EA alone, warm-started from cuOpt's 120 s solution, wins 0 of 5 → KILL (2026-12-01, 07:38–08:55)
+Development. Pools 20261201-073823-2926248 (step A, 3 / 3) and 20261201-074435-2953425 (step B, 20 / 20); checked with
+`tools/d042_fastcheck.py` (100 incumbents, 0 failed). Mechanism check passed: one `warm_start` event per run, generation 0's
+best_key = the warm value, never worse after.
+- **Step A (speed, A5 alone 120 s vs inside A9 300 s, seed 3002):** children evaluated per s: cdma 31 vs 35, fastxgemm 29 vs
+  23, nag 90 vs 24. GPU contention with cuOpt is not the main cost (≥ 3× only on nag); repair itself is slow.
+- **Step B (A5 + warm start, 180 s; best checked; bar = cuOpt alone's best checked over seeds 3001–3003, > 1 %):**
+
+| instance | warm (s3002 / s3003) | frozen-v2 best | shallow best | bar | win |
+|---|---|---|---|---|---|
+| fastxgemm-n3r23s5t6 | 46,111 / 47,084 | 44,140 / 42,114 | 46,111 / 47,084 | 42,084 | no |
+| nag | 1,260 / 1,260 | 1,260 / 1,260 | 1,260 / 1,260 | 1,260 | no |
+| cdma | −1.58e15 / −4.41e15 | unchanged | −1.58e15 / −5.12e15 | −5.19e15 | no |
+| neos-4335793-snake | 67 / 71 | unchanged | unchanged | 61 | no |
+| pb-grow22 | 0 / 0 | 0 / 0 | 0 / 0 | ≤ −4,495 | no |
+
+- **0 of 5 → KILL** (D-044 § Review): no relay with the EA at this repair depth/speed. Shallow repair gave 3–27× more
+  generations (cdma 12 → 323, nag 20 → 106, snake ~470 → 1,205) but no better solutions; deep repair improved fastxgemm
+  (−4.3 % and −10.6 % from its own warm start) and shallow improved cdma at s3003 (+16 %), neither past the bar.
+- Beside the rule (not the rule): against cuOpt alone **at the same seed and 300 s** (the relay's true counterfactual), the EA
+  is better on fastxgemm at both seeds (44,140 vs 46,111; 42,114 vs 47,084) and on cdma at s3003 (−5.12e15 vs −4.41e15).
+  The bar used cuOpt's best of three seeds (fastxgemm 42,084 from seed 3001), which a single relay run cannot be expected
+  to beat. Recorded as a note for the reviewer, not a re-reading.
+
+## D-044 addendum — SCIP rider and no-cutoff EA: 0 wins in 16 runs (2026-12-01, 10:04–11:10)
+Pool 20261201-100408-3689368 (16 / 16), `jobs/d044-c.jsonl`, 180 s, warm-started; checked (48 incumbents, 0 failed).
+- **SCIP rider (A3 = SCIP ↔ EA):** mechanism passed on nag and snake (SCIP accepted a row ≤ 30 s), **not on pb-grow22**
+  (0 accepts → not read). Best: nag 1,260 (1e-9 noise) at both seeds, snake 67 / 71 (= warm). **0 wins → SCIP closed
+  for the relay** (rule: ≥ 2 of 3 at both seeds).
+- **Lever (a), cutoff row off (configs/frozen-v2-nocut.yaml):** every run ends at its warm value (fastxgemm 46,111 /
+  47,084; nag 1,260; snake 67 / 71; pb-grow22 0; cdma −1.58e15 / −4.41e15). **0 of 5 → KILL.** Rank 1 stayed 1 and
+  feasible members ≤ 4 in 9 of 10 runs; cdma s3002 reached Rank 1 = 26 (176 feasible) without a better solution. As
+  D-045 (Fable 5.2) predicted: removing the cutoff alone does not fill Rank 1; the size rule (F1) is the missing variable.
+
+## D-045 F1 + F5 — Rank 1 fills; fastxgemm far below cuOpt alone (2026-12-01, 13:41–13:59; 6 of 10 runs, rest running)
+Pool 20261201-134057-589384 (stopped at its deadline after 6 / 10), `jobs/d045-a.jsonl`, A5 + `configs/frozen-v2-f1.yaml`
+(Rank 1 = ceil(y·P), twins kept) + warm start with all distinct checked cuOpt incumbents (t ≤ 120 s), 180 s; checked
+(77 incumbents, 0 failed).
+- **Mechanism:** Rank 1 = 26 (full) in every run except pb-grow22 (1: cuOpt has one solution there); feasible members at the
+  end 26–104 (was 1 in every D-044 run).
+- **fastxgemm-n3r23s5t6: 23,084 (s3002) and 33,084 (s3003)** against cuOpt alone's best checked over three seeds, 42,084 —
+  45 % and 21 % lower (warm starts 46,111 / 47,084). Both wins by D-044's bar.
+- nag 1,260, snake 67, cdma −1.58e15, pb-grow22 0 at s3002: no win.
+- The four s3003 runs (nag, cdma, snake, pb-grow22) run in chain 1201d (14:20); the D-044 rule is read on all 10.
+- **Full reading (10 / 10, 2026-12-01 14:4x; chain 1201d pool 20261201-143250-808370; 81 incumbents, 0 failed):**
+  mechanism passed (Rank 1 = 26 on snake and nag at both seeds; also cdma; pb-grow22 = 1 with one cuOpt solution). s3003:
+  nag 1,260, cdma −4.41e15, snake 71, pb-grow22 0 — no win. **Wins at both seeds: fastxgemm only → 1 of 5 → KILL by
+  D-044's rule** (PASS needed the same ≥ 3 of 5). fastxgemm's gain (23,084 / 33,084 vs 42,084) is the largest I-TREA II has
+  shown against cuOpt alone on a stalled instance; on nag, snake, cdma the filled Rank 1 did not move the best solution.
+
+## D-046 — fastxgemm effect confirmed and repeated on both siblings: PASS (2026-12-02, 07:33–08:38)
+Development. Pools 20261202-073317-1663205 (phase 1, 8 / 8) and 20261202-082016-1915521 (phase 2, 6 / 6); checked
+(891 + 224 incumbents, 0 failed). A5 + `configs/frozen-v2-f1.yaml` + warm start with all distinct checked cuOpt incumbents
+at t ≤ 120 s (same seed), 180 s; cuOpt alone A6F 300 s at the same seed. Mechanism passed (Rank 1 = 26 by generation 10 in
+all six).
+
+| instance (best known) | seed | cuOpt alone 120 s → 300 s | I-TREA II (120 s of cuOpt + 180 s) | bar | win |
+|---|---|---|---|---|---|
+| fastxgemm-n3r23s5t6 (174) | 3004 | 61,084 → 61,084 | **35,093** | 42,084 | yes |
+| fastxgemm-n3r23s5t6 | 3005 | 44,087 → 44,087 | **23,108** | 42,084 | yes |
+| fastxgemm-n3r21s3t6 (2,147) | 3002 | 68,087 → 68,087 | **20,084** | 68,087 | yes |
+| fastxgemm-n3r21s3t6 | 3003 | 53,087 → 53,087 | **28,084** | 53,087 | yes |
+| fastxgemm-n3r22s4t6 (1,150) | 3002 | 49,084 → 49,084 | **32,084** | 49,084 | yes |
+| fastxgemm-n3r22s4t6 | 3003 | 49,084 → 49,084 | **31,096** | 49,084 | yes |
+
+- Siblings hard for cuOpt (gap 0.96–0.98) and stalled (no change 120 → 300 s). **PASS** (D-046 rule): n3r23s5t6 wins at both
+  new seeds and both siblings win at both seeds → a wider screen is gated.
+- F1-only arm (one-row warm start), n3r23s5t6: 37,111 (s3002) / 40,098 (s3003) vs F1 + F5 23,084 / 33,084 (D-045):
+  the full Rank 1 alone beats cuOpt's bar; seeding all cuOpt solutions adds most of the rest.
+- Across 8 (instance, seed) pairs of the fastxgemm family, I-TREA II lowers cuOpt's stalled value by 21–71 %. All still far
+  from the best known (gap ≥ 0.99 on n3r23s5t6, ≥ 0.89 on the siblings).
+
+## D-047 stage 1 — 4 of 13 kept (2026-12-03, 07:33–07:57)
+Pool 20261203-073317-594110 (13 / 13), cuOpt alone A6F 120 s, seed 3001; checked (8,359 incumbents, 2 failed).
+Read with `tools/d047.py read1` against the frozen selection `datasets/d047_selected.json` (the chain's own read1 re-ran the
+selector, which excludes instances already run, and kept none; fixed and re-read 10:2x).
+- **Kept (hard + stalled 60 → 120 s + ≥ 5 distinct incumbents):** bts4-cta (gap 0.91), hgms30 (0.62), stockholm (0.25),
+  minutedispatchstrategy (0.13).
+- Moving (still improving): uccase10 (0.64), snip10x10-35r1budget17 (0.19), cmflsp60-36-2-6 (0.32). Easy: hgms-det (0.0001),
+  pypsa-…-mod (0.0), dano3mip (0.098). Few incumbents: pypsa-…-1-1h (1). No solution in 120 s: both ETHOS.FINE.
+- Stage 2 (2a cuOpt alone 300 s + 2b I-TREA II, 2 seeds) runs now in chain 1203b.
+
+## D-047 stage 2 — FAIL by the rule; two single-seed wins (2026-12-03, 10:26–13:29)
+Pools 20261203-102611-1556617 (2a, cuOpt alone 300 s, 8 / 8; 19,647 incumbents, 3 failed) and 20261203-130727-2425123
+(2b, A5 + frozen-v2-f1 + warm start capped to the best 256 distinct cuOpt rows at t ≤ 120 s, 180 s, 7 / 7; 39 incumbents,
+0 failed). Mechanism: warm rows loaded (256; stockholm 5), Rank 1 = 26 (stockholm 23). Generations in 180 s: bts4-cta 2–3,
+hgms30 4, minutedispatchstrategy 22, stockholm 29.
+
+| instance (best known) | seed | cuOpt alone 300 s | I-TREA II | win |
+|---|---|---|---|---|
+| hgms30 (−44,339) | 3002 | −27,477 | **−44,216** | yes |
+| hgms30 | 3003 | −43,918 | −44,304 | no (0.88 %, bar 1 %) |
+| minutedispatchstrategy (3,110) | 3002 / 3003 | 3,562.1 / 3,562.1 | 3,563.2 / 3,562.0 | no |
+| bts4-cta (67,049) | 3002 / 3003 | 750,958 / 769,666 | 762,986 / 770,374 | no (worse) |
+| stockholm (121) | 3002 / 3003 | no checked incumbent by 120 s / 165 | not run / **148** | s3003 yes |
+
+- **No instance wins at both seeds → FAIL** (D-047 rule). Beside it: on hgms30 I-TREA II ended within 0.3 % and 0.08 % of
+  the best known value at both seeds, from cuOpt's 120 s state, in 4 generations; at s3003 cuOpt alone itself reached
+  −43,918 by 300 s. stockholm s3003: 148 vs 165 (−10 %).
+- bts4-cta and hgms30 ran only 2–4 generations in 180 s: repair speed again limits the EA on these sizes.
+
+**Correction (2026-12-03, D-048 review):** the generation counts in § "D-047 stage 2" (and in D-044 step-A style readings that
+counted `gen` records) are 10× too low — gen events are logged every 10 generations (`log_every: 10`). D-047 2b:
+bts4-cta 10 / 14, hgms30 27 / 28, minutedispatchstrategy 202 / 205, stockholm 279. hgms30's gain is one LP-decode
+incumbent at 80.1 s (s3002), not FJ search.
+
+## D-048 step P (profile) and S6 screen: base ×2, R1, R2 (2026-12-03, 18:26–20:04)
+**Profile** (`tools/d048_fjprof.py`, `traces/bench/d048_fjprof.json`, FJGpu horizon 1,024, cap 10 s, cutoff armed at the
+best warm key; lane-steps/s): bts4-cta 2,568 armed vs 31,761 unarmed; `row_scan_cap` 1,024 → 395,187 (×154), 4,096 →
+124,881 (×49). hgms30 542 k (k = 1,024: 531 k; default 1 GiB budget → chunks of 158, 461 k, −15 %). fastxgemm 58 k
+(k = 1,024: 101 k). nag 250 k (k = 1,024: 537 k). Threads 32 / 256 ≈ 128. More lanes cost little: throughput rises 2–3×
+from k = 256 to 1,024 on fastxgemm and nag. CPU FJ, one core, 32 lanes: bts4-cta 469 lane-steps/s, hgms30 7.8 k,
+fastxgemm 6.9 k, nag 286 k. The -DFJ_PROF counter build was not made (stated deviation).
+**S6** (pool 20261203-182926-4176317, 24 / 24; 273 incumbents, 0 failed; A5 180 s, warm starts as listed in D-048):
+
+| instance | base / base2 (best; gens) | R1 lp_decode_gate none | R2 row_scan_cap 4096 |
+|---|---|---|---|
+| fastxgemm-n3r23s5t6 | 22,093 / 23,084 (36 / 45) | 25,084 (17) | 25,089 (32) |
+| hgms30 | −44,216 / −44,216 (27; gain at 79.4 s) | −44,216 (29; **gain at 23.1 s**) | −44,216 (27) |
+| stockholm (s3003) | 148 / 149 | 149 | 149 |
+| minutedispatchstrategy | 3,563.1 / 3,563.2 | 3,563.2 | 3,562.8 (57 incumbents) |
+| bts4-cta | 762,986 / 762,986 (10) | 762,986 (10) | 762,986 (**136 generations**) |
+| nag | 1,260 / 1,260 | 1,260 | 1,260 |
+
+- **R1:** mechanism passes (LP decode from 8 s instead of 65 s; hgms30's gain 56 s earlier, fastxgemm's first decode at
+  34 s) but fastxgemm ends 8.7 % worse than the worse baseline (band 4.5 %) with 17 generations instead of 36–45 (the
+  decode worker takes the EA's CPU — the contention D-048 named) → **not kept by the rule; R1b (lp_time_limit 10) next.**
+- **R2:** mechanism passes (bts4-cta 10 → 136 generations, ×14 children/s) but fastxgemm ends 8.7 % worse (windowed
+  cutoff row changes its search) → **not kept by the rule**; candidate R2b: cap only where the cutoff row scan dominates.
+- Baseline spread (noise band): fastxgemm 4.5 %, stockholm 0.7 %, others ≤ 0.01 %.
+
+## D-048 R1b — LP decode at t0 + root LP limited to 10 s: KEPT (2026-12-04, 07:33–07:52)
+Pool 20261204-073313-3914477 (6 / 6; checked, 0 failed), `configs/frozen-v2-f1-r1b.yaml` (hash bfe243024d33), S6 as before.
+- Mechanism passes: first LP decode at 2.8–8.1 s (fastxgemm 34.5 s); hgms30's gain at **23.1 s** (base 79.4 s).
+- No instance beyond its band: fastxgemm 23,090 (31 generations; base 22,093 / 23,084, band 4.5 %), hgms30 −44,216,
+  stockholm 150 (base 148 / 149, band 1 %), minutedispatchstrategy 3,563.2, bts4-cta 762,986, nag 1,260 (all = base).
+- **Kept by D-048's rule; R1b becomes the baseline.** Final values do not improve on S6; the gain is time (hgms30 56 s
+  earlier), which matters for shorter budgets and the relay hand-over.
+
+**Correction to the R2 reading (2026-12-04 17:0x):** `row_scan_cap` changes only rows longer than the cap (kernel step 3:
+`lng = row_cap > 0 && L > row_cap`). fastxgemm's longest row (the cutoff row) has 1,971 entries, so at cap 4,096 R2 runs
+the same code as the baseline there; the 8.7 % difference is run-to-run noise, and the two-run band (4.5 %) underestimates
+fastxgemm's spread. Of S6 only bts4-cta (cutoff row 73,140) is touched. R2 is therefore re-read as **mechanism passed, no
+instance it can affect worse → kept** (stated deviation from the letter of the band rule). Next screen: R2 at 4,096 and
+1,024 on the R1b baseline (`jobs/d048-s6-r2b.jsonl`).
+
+## D-048 R2 on the R1b baseline: row_scan_cap 4,096 kept, 1,024 not (2026-12-04, 16:58–17:32; pool 20261204-165800-2792536, 11 / 12)
+| instance | R1b | + cap 4,096 | + cap 1,024 |
+|---|---|---|---|
+| bts4-cta | 762,986 (11 gens) | 762,986 (**135**) | 762,986 (167) |
+| fastxgemm-n3r23s5t6 | 23,090 (31) | 17,084 (48) | 28,093 (35) |
+| hgms30 / minutedispatch / stockholm / nag | −44,216 / 3,563.2 / 150 / 1,260 | same | same (nag not run: deadline) |
+- Cap 4,096 touches only bts4-cta among S6 (×12 generations); fastxgemm's 17,084 is the same code as R1b there (cutoff row
+  1,971 entries < cap), so it measures run noise (17,084–25,089 over identical-code runs) — the fastxgemm band must come
+  from more than two runs. **4,096 kept → baseline R1b + cap 4,096.**
+- Cap 1,024 windows fastxgemm's cutoff row and minutedispatch's long rows; fastxgemm 28,093 → **not kept**.
+- Next: R3a (shortfall back-off, `seeding.shortfall_backoff`, code e.g. tests/test_d048_shortfall_backoff.py) on S6 + pb-grow22
+  + cdma, with the new baseline on pb-grow22 and cdma (`jobs/d048-s6-r3a.jsonl`). R3a's engine edit was made while the R2 pool
+  ran (inert while off; stated deviation from the no-src-edit rule).
+
+## D-048 R3a — shortfall back-off: KEPT (2026-12-04, 17:38–18:09; pool 20261204-173842-3019920, 10 / 10, 0 failed)
+`configs/frozen-v2-f1-r1b-rsc4096-r3a.yaml` (7356d45c394c) vs the baseline R1b + cap 4,096. Immigrant seconds (sum over
+logged generations) and generations in 180 s:
+- pb-grow22: 106.4 → **21.9 s**, 184 → **391** generations (353 fills skipped); cdma: 77.2 → **23.1 s**, 12 → **18**.
+- S6: no instance beyond its band (fastxgemm 21,090 inside its observed noise 17,084–25,089; others equal; nag unchanged —
+  its fills admit rows, so no back-off). Best values unchanged on pb-grow22 and cdma.
+- **Kept → baseline = R1b + cap 4,096 + R3a.** Next: R5 (one-chunk local-search budget), R4 (clock descend).
+
+## D-048 R5 kept, R4 not (2026-12-04, 19:21–20:27; pools 20261204-192150-3510424, -193852-3632238, -195615-3709098; 0 failed)
+| instance | baseline R1b+cap+R3a (gens, best) | + R5 ls_mem_frac 0.5 | + R5 + R4 no_gain descend (last level) |
+|---|---|---|---|
+| fastxgemm-n3r23s5t6 | 45, 21,090 | **75**, 16,087 | 56, 22,087 (128) |
+| hgms30 | 29, −44,216 | **37**, −44,216 | 40, −44,216 (none) |
+| stockholm | 281, 150 | 284, 150 | 285, 150 (128) |
+| minutedispatchstrategy | 200, 3,563.2 | 215, 3,562.7 | 248, 3,563.2 (512) |
+| bts4-cta | 136, 762,986 | 135, 762,986 | 151, 762,986 (none) |
+| nag | 20, 1,260 | 20, 1,260 | 22, 1,260 (1,024) |
+| cdma / pb-grow22 | 18 / 391 | — | 21 / 431 (none) |
+- **R5 kept:** repair seconds per generation −38 % on hgms30, −43 % on fastxgemm (one chunk instead of 158-lane chunks); no
+  instance worse. New baseline `configs/frozen-v2-f1-b3-r5.yaml` (776ee3a87a07).
+- **R4 not kept:** the mechanism (lane steps ÷2 from generation 6, generations ×2–4 on nag / hgms30 / cdma) does not show
+  (×1.1); the clock stays at "none" on hgms30, bts4-cta, cdma, pb-grow22 — it is in its "pre" phase there, because the warm
+  (injected) rows are not the EA's own feasible members, and the descent acts only after the post phase starts. A version
+  that counts warm-start rows as the start of the post phase is the follow-up (R4b).
+- **D-048 status:** kept R1b, R2 (cap 4,096), R3a, R5. Generations on S6 vs the D-045 baseline: bts4-cta 10 → 135,
+  hgms30 27 → 37, fastxgemm 36–45 → 75, pb-grow22 184 → 391. Best values unchanged except within run noise.
+
+## D-048 R4b and R7 — neither kept; R7 shows Rank 1 is one integer assignment on bts4-cta (2026-12-05, 10:33–11:41)
+Pool 20261205-103308-3994500 (19 / 21, deadline; R7 on pb-grow22 and snake not run), 904 incumbents, 0 failed. Baseline R5.
+| instance | R5 (gens, best, Rank 1) | R4b (clock descends; levels seen) | R7 (Rank 1 distinct by integer part) |
+|---|---|---|---|
+| fastxgemm | 75, 16,087, 26 | 61, 23,084 (128–none) | 76, 20,087 |
+| hgms30 | 37, −44,216, 26 | 42 (512–none) | 38, 26 |
+| stockholm | 284, 150 | 337 | 281 |
+| minutedispatch | 215, 3,562.7 | 221, 3,563.2 | 177, 3,563.0 |
+| bts4-cta | 135, 762,986, 26 | 150 | 125, **Rank 1 = 1** |
+| nag | 20, 1,260, 26 | 23 | 20, **Rank 1 = 10** |
+| cdma / pb-grow22 / snake | 19 / 388 / 494 | 20 / 429 / 539 | 19 / — / — |
+- **R4b:** the clock now leaves "none" (levels 512–1,024) but generations rise only 5–19 % (mechanism ×2–4 not met); no value
+  changes → not kept.
+- **R7:** no value changes → not kept. Diagnostic: on bts4-cta every feasible member shares ONE integer assignment, on nag
+  10 — the EA never finds a new feasible integer structure there; its "Rank 1 = 26" was 26 continuous variants.
+- **D-048 speed phase closed:** kept R1b, R2 (cap 4,096), R3a, R5. Generations ×1.3–13 vs D-045; best values unchanged except
+  within run noise. The remaining gap is search (no feasible-and-better integer moves on bts4-cta, nag, cdma, pb-grow22,
+  snake), not speed.
+
+## D-048 search phase — step 0 and sub-MIP probe phase A: KILL by the letter (2026-12-05, CPU only; commit bb653b9)
+Tools `tools/d048/polish_probe.py`, `tools/d048/submip_probe.py`; outputs `traces/bench/d048_{polish,submip}.json`,
+`traces/bench/d048_search_probe.md`. HiGHS 1.15.1, one thread, capped units; every point checked (D-037).
+- Warm incumbent note: bts4-cta's best-by-objective warm row (762,291.6) fails the check (28 rows, 4e-3); the probes use
+  the best checked row, 762,985.98.
+- **Step 0:** bts4-cta's fixed-integer polish LP is solvable — cold 12.4 s (> the 10 s cold limit: the defect), IPM 14.7 s,
+  worker path 10 s time-out then 12.4 s optimal; value 762,985.48 (6.6e-7 better: not material). Rule → change lp_decode
+  (no caching of time-outs, escalate the cold limit) — to do.
+- **Phase A (20 s per sub-MIP, 14 per instance; controls all optimal, none void):** nag and cdma — every neighbourhood
+  proven infeasible (no better point at this radius); snake 67 → **65** (N4 local branching k = 20, 20.05 s; k = 10: 66);
+  bts4-cta 762,986 → **746,926** (N3 row block 10 %, 30.6 s — the uninterruptible root LP overruns T) and 760,365 / 760,415
+  (5 %); pb-grow22 time limit everywhere. No improving 1- or 2-flip exists on any instance (10,000 pairs each).
+- **Verdicts:** pass fails by the letter (1 instance within 20 s; 2 if the overrun counts — reported as a deviation, not
+  re-read); gate not met (no instance at its bar: snake 61, bts4-cta ≤ 743,448). Kill reading: nag, cdma = local optima at this
+  radius; bts4-cta, pb-grow22 = solver-limited → R12' (cuOpt heuristics-only on the same restricted models) per the plan.
+- Beside the rule: bts4-cta's 746,926 is below cuOpt alone's 300 s value at the same seed (750,958; −0.5 %).
+
+## D-048 R12' — cuOpt on the same sub-MIPs: no better than HiGHS, no bar reached (2026-12-05; commit 8242851)
+`tools/d048/r12_probe.py`, `traces/bench/d048_r12.{json,md}`; identical MPS neighbourhoods, incumbent as MIP start, 20 s,
+5 threads; heuristics-only and default. bts4-cta: best 760,804.5 (default, N3 5 % draw 1) vs HiGHS 746,926; the other
+762,985.1x values are LP polish. pb-grow22: every neighbourhood returns the start (0) in both modes. snake N4: 66 / 66 vs
+HiGHS 65 (k = 20). **R12' fails.** With phase A's kill, D-048's search plan says: stop and return to Berk.
+
+## D-048 step-0 fix (repair.lp_decode_cold escalate) on S6 — kept, gain small (2026-12-05, 12:3x–12:51)
+`configs/frozen-v2-f1-b3-r5-cold.yaml` (f36223973ff4), 6 / 6, checked. bts4-cta: the LP decode now works there —
+762,986 → **762,809** (−0.02 %), generations 135 → 69 (the decode worker shares the EA's cores). Others within their bands
+(fastxgemm 19,084; hgms30 −44,216; stockholm 150; minutedispatch 3,563.0; nag 1,260). Kept as a defect fix (mechanism passes,
+no instance worse than its band); the gain is not material.
+
+## D-048 search phase: stop point reached (2026-12-05 13:0x)
+Phase A killed by the letter and R12' failed → D-048's plan: return to Berk. On the stalled five, I-TREA II's children,
+HiGHS and cuOpt sub-MIPs (20 s, 5–20 % free integers, local branching k ≤ 20) find nothing better on nag, cdma, pb-grow22;
+snake 67 → 65; bts4-cta 762,986 → 746,926 (HiGHS, 10 % row block). D-043's bars stay unreached.
+
+## D-049 profile screen — FAIL (2026-12-05, 16:25–17:23; pools 20261205-162530-1618662, -164858-1768273, -170526-1839117)
+Stage 1 (11 × cuOpt alone 120 s): kept 1 — neos-4321076-ruwer (gap 0.156). Moving (still improving > 1 % 60 → 120 s): snp-06-004-052
+(gap 0.85), snp-10-004-052 (0.76) — supply network planning, far from best known; easy: 7; few incumbents: supportcase35.
+Stage 2 ruwer: cuOpt alone 300 s 2,219.2 / 2,233.2 vs I-TREA II 2,448.6 / 2,271.0 — no win. **FAIL.** Beside: the snp pair is the
+only far-from-best family found; the stall rule drops it at 120 s.
+
+## D-048 phase B — sub-MIP worker screen (2026-12-05 17:29–18:15 CET, pool 20261205-172912-1945878, chain itrea-chain-1205d)
+
+Arms × instances × seed: (1) baseline `configs/frozen-v2-f1-b3-r5-cold.yaml` (f36223973ff4; stated deviation: the plan
+named `b3-r5`, `-cold` is the current baseline since the step-0 decode fix) on fastxgemm ×2, cdma, snake, pb-grow22;
+(2) `configs/frozen-v2-f1-b3-r5-cold-smip.yaml` (b334a40aecdd, `repair.submip: on`) on S6 + cdma, pb-grow22, snake;
+(3) the no-EA arm `tools/d048/submip_only.py` (CPU, unit itrea-d048-arm3, 17:26–17:53, overlapping the pool's first
+runs). Seed 3002, A5, 180 s. Pool 14/14, 187 incumbents, 0 failed. One seed, development, descriptive.
+
+| instance | baseline (earlier/this pool) | arm 2 EA + sub-MIP | arm 3 sub-MIP alone | better points arm 2 (by nbh) |
+|---|---|---|---|---|
+| stockholm | 150 | 132 | 132 | N2a 1, N3 1, N1 1 |
+| minutedispatch | 3563.0 | 3537.8 | **3531.4** | N2a 2, N4 4, N2b 2 |
+| bts4-cta | 762,809 | 748,152 | **737,304** | N3 2 |
+| nag | 1260 | **1200** | 1260 | N2b 1 |
+| cdma | −1.58e15 | −4.25e15 | **−7.24e15** | N2b 1 |
+| snake | 67 | **47** | 49 | N4 4, N3 2, N2b 1 |
+| hgms30 | ≈ −44,216.8 | −44,216.8 | −44,216.8 | N3 1, N2a 1 |
+| fastxgemm | band 17,084–23,090 (base 60 gens, base2 48) | 20,087 (28 gens) | **14,087** | N2a 2, N2b 1 |
+| pb-grow22 | 0 | 0 (10 points, 0 better, 9 time-limits) | **−34,746** (N3, N1) | — |
+
+- **D-048's letter (vs baseline): KEPT.** Mechanism: better checked sub-MIP points on 5 of the 6 listed instances
+  (bts4-cta, nag, cdma, snake, hgms30). No instance outside its band. **Guard BROKEN:** fastxgemm 28 generations vs
+  60 / 48 (0.47–0.58×); fastxgemm stays in band, so the kill rule's retry does not apply. hgms30 34 generations (no
+  same-pool baseline).
+- **Attribution (vs arm 3, the reading D-043 needs): the EA does not add yet.** Sub-MIP alone on cuOpt's warm
+  incumbent is better on 5 (fastxgemm, bts4-cta, cdma, pb-grow22, minutedispatch), equal on 2, worse on 2 (nag 1260 vs
+  1200, snake 49 vs 47). N2b (partners the EA made) gave better points on 5 instances, but these count against the
+  incumbent at send time; arm 3 reached equal or better endpoints without them. One seed, no arm-3 band.
+- Next: seed 3003 with arms 2 AND 3 beside cuOpt alone 300 s (D-047's rule); pb-grow22 diagnosis (why arm 2's worker
+  made no gain where arm 3's N3/N1 did).
+- pb-grow22 diagnosis (arm 2 0 gain vs arm 3 −34,746): not starvation or mis-centring. Both start at 0 and solve 20 s
+  sub-MIPs at the same rate (10 vs 11 calls). Arm 3's gain came from its 4th N3 block (t 121 s), then N1 re-centred on
+  it. Arm 2 drew 3 N3 blocks, none better, and spent 4 of 10 calls on N2b (EA partners), which gave nothing on
+  pb-grow22. Block luck plus round-robin allocation; read at seed 3003.
+
+## D-048 phase B — second seed (2026-12-05 18:20–19:14 CET, pool 20261205-182320-2232486, chain itrea-chain-1205e)
+Arm 2 (`frozen-v2-f1-b3-r5-cold-smip`, A5, 180 s) at s3003 on 8 instances (stockholm out: its s3002 warm file is
+empty); pool 8/8, 112 incumbents checked, 0 failed. Arm 3 (sub-MIP alone) on the same s3003 warm files, run AFTER the
+window (no overlap this time). cuOpt alone = A6F 300 s, same seed, checked (d047_2a / Development log D-044 step B).
+
+| instance | cuOpt 300 s s3002 / s3003 | arm 2 s3002 / s3003 | arm 3 s3002 / s3003 | EA adds (both seeds)? |
+|---|---|---|---|---|
+| nag | 1260 / 1260 | **1200 / 1200** (N2b both) | 1260 / 1260 | **yes** — gain only from EA-made partners |
+| snake | 67 / 71 | **47 / 50** | 49 / 55 | yes, small (4–10 %) |
+| cdma | −1.58e15 / −4.41e15 | −4.25e15 / −7.24e15 | −7.24e15 / −7.24e15 | no (tie at s3003) |
+| fastxgemm | 46,111 / 47,084 | 20,087 / 18,091 | 14,087 / 17,084 | no |
+| hgms30 | −27,477 / −43,918 | −44,217 / −44,304 | −44,217 / −44,304 | tie |
+| minutedispatch | 3562.1 / 3562.1 | 3537.8 / 3515.1 | 3531.4 / 3524.0 | mixed |
+| bts4-cta | 750,958 / 769,666 | 748,152 / 764,694 | 737,304 / 760,153 | no (arm 3 better) |
+| pb-grow22 | 0 / 0 | 0 / 0 | −34,746 / −34,746 | no (arm 3 better) |
+
+- **Hybrid vs cuOpt alone (D-047's > 1 % at both seeds):** arm 2 wins fastxgemm, nag, cdma, snake (4); arm 3 wins
+  fastxgemm, cdma, snake, pb-grow22 (4) — the sub-MIP LNS on cuOpt's incumbents is what helps cuOpt.
+- **EA's own share (arm 2 over arm 3 at both seeds): nag and snake only — NARROW.** nag's 1200 came from N2b (an EA
+  partner) at both seeds; arm 3 never moves nag. Arm 3 is better at both seeds on bts4-cta and pb-grow22.
+- Guard at s3003: fastxgemm 60 generations, hgms30 37 (the s3002 halving did not repeat).
+- **Correction (19:4x, Fable 5.2 review of the traces):** nag's 1200 at "both seeds" is ONE draw — the same sub-MIP
+  solve (request 10, N2b, 701 free, 2,472 nodes) at s3002 and s3003: padding and HiGHS seeds follow the request counter,
+  so the partner's difference set coincided. snake's s3003 edge came from N3 (request 8), not N2b. Arm 3's pb-grow22
+  and nag runs are also identical across "seeds". So the EA's share rests on one nag solve; on replay the partner
+  mattered (plain N3 / root-LP partner: infeasible in < 0.1 s; cuOpt-row partner: time-out), but whether that partner
+  is EA-made or a seed-independent row is unknown. The table above stands; its "both seeds" reading for nag does not.
+
+## D-048 phase C step 1 — arm-3 band, CPU (2026-12-05 19:28–20:04 CET, chain itrea-chain-1205f; no window)
+Arm 3 (sub-MIP alone), 180 s, s3002 warm files, `--seed-offset` 1–6 (commit ba1aa9a / 0e8967c), two side by side.
+| instance | offsets 1–6 | arm 2 (phase B) s3002 / s3003 |
+|---|---|---|
+| nag | 1260 ×6 | 1200 / 1200 (one draw) |
+| snake | 58, 50, 52, 51, 51, 65 (median 51.5) | 47 / 50 |
+| pb-grow22 | −34,817, 0, 0, 0, −34,509, 0 | 0 / 0 |
+| bts4-cta | 747,517, 749,190, 736,291, 757,284, 747,665, 743,874 | 748,152 / 764,694 |
+- nag N2a check (T = 60 s, each of cuOpt's 9 differing partners): all 9 proved Infeasible under the cutoff in < 1 s —
+  no better point next to any cuOpt row. **Kill not triggered** (0 of 6 draws reach ≤ 1,247) → step 2 (GPU window).
+- pb-grow22's sub-MIP gain is a 2-in-6 event; bts4-cta's band without the EA is 736k–757k.
+
+## D-048 phase C step 2 — arm 2 band, GPU (2026-12-05 20:29–21:14 CET, pool 20261205-203737-2941528, chain itrea-chain-1205g)
+Arm 2 (`frozen-v2-f1-b3-r5-cold-smip` + `repair.submip_seed_offset` 0/1/2), A5, 180 s, nag and snake × s3002/s3003;
+12/12 completed, 0 failed; flashnext-tf restarted 21:14:18 (active, enabled).
+| instance | arm 2 (o0/o1/o2 at s3002; at s3003) | arm 3 band (6 draws) |
+|---|---|---|
+| nag | 1200, 1200, 1260; 1200, 1260, 1260 → ≤ 1,247 in **3 of 6** (via N2b 2, via N2a 1) | 1260 ×6 (0 of 6); 9 cuOpt-partner N2a: all infeasible |
+| snake | 47, 48, 46; 50, 58, 50 → median 49; N2b better point in 5 of 6 | median 51.5 |
+- Partners that unlocked nag: Rank 0 rows with origin REPAIR + M_FLIP (4224) and + X_BLOCK (4256), and a Rank 1 row
+  REPAIR + M_VIOL + M_FLIP + X_BLOCK (6304); n_diff 84–85 — EA-operator rows, not seeded or decoded rows.
+- **Rule (Fable 5.2, written before): KILL** — nag needs ≤ 1,247 via N2b in ≥ 4 of 6; got 2 (3 counting the N2a Rank 1
+  partner). snake's beside-line is met (median 4.9 % better, N2b 5 of 6). Beside the rule: on nag only EA-made partners
+  ever reach 1,200 (3 of 6 vs 0 of 6 + 0 of 9 cuOpt partners) — an EA share that exists but is unreliable.
+
+## D-050 N2 restarts — window (2026-12-06 19:33–20:10 CET, pools 20261206-193327-1568135 + -193632-1628938, chain itrea-chain-1206b)
+Commit e7e219b. 12/12 completed, 0 failed (a first launch at 19:25 ran nothing: pool deadline too short; serving down
+19:25–19:28). flashnext-tf restarted 20:10:13. Arm 3 (sub-MIP alone, `--n2-slices 2`, CPU, 19:16–19:25): nag 1260 ×6.
+| cell | best | N2 better points (nbh, try, partner origin) |
+|---|---|---|
+| nag sl2 s3002 o3 / o4 / o5 | **1200** / **1200** / 1260 | N2a try 2 (6304); N2a try 1 (6304); — |
+| nag sl2 s3003 o3 / o4 / o5 | 1260 / **1200** / 1260 | —; N2b try 1 (4256); — |
+| nag control sl1 s3002 o3 / s3003 o3 | 1200 / 1260 | N2a (6304); — |
+| fastxgemm sl2 s3002 / s3003; control sl1 s3002 | **9,084** / 22,087; 19,084 | 5 / 4 / 3 N2 points; gens 53 / 39 vs 46 |
+| snake sl2 s3002 | **44** | N2a try 2, N2b try 2, N2a try 1 |
+- Rules (D-050): per-try point rate on partners with n_diff ≤ 150 = 14 / 29 (48 %; nag alone 3 / 12) ✓; try-2 points 3
+  ✓; nag ≤ 1,247 in **3 of 6** (keep needs 4, kill ≤ 2); arm 3 0 of 6 ✓; fastxgemm ≤ 23,090 and gens ≥ 0.8× ✓ (best
+  ever seen here, 9,084); snake ≤ 58 ✓ (44, best seen). → **Between**: CPU replay of the logged nag partners, 20 seeds.
+- All nag winners are EA-operator partners (REPAIR + M_FLIP + X_BLOCK, ± M_VIOL). nag over both nights: arm 2 reaches
+  1,200 in 7 of 14 cells (with slices or not), arm 3 in 0 of 12.
+- **Between-step replay (CPU, 20:1x–20:5x, `tools/d050/replay.py`, `traces/bench/d050_replay.json`):** the 9 logged nag
+  partners (n_diff 84–85; three distinct EA rows: 6304 at s3002, 4256 / 4224 at s3003), each 20 seeds × 10 s from the
+  incumbent at send time: **34 / 180 points = 18.9 %** per try (6304: 4–5 of 20; 4256 / 4224: 3 of 20).
+- **Verdict by D-050's thresholds (keep ≥ 30 %, kill < 20 %): KILL, narrowly.** Beside the rule: the EA delivers the
+  same useful partner in every run of a seed (cuOpt's 9 partners: proven empty; arm 3: 0 of 12 cells), so the EA's
+  share on nag is real; what limits it is the sub-MIP's ~19 % chance per 10 s on that partner.
+- **Share grid (Fable 5.2's last step, CPU 20:4x–20:59, `traces/bench/d050_share_grid.json`):** the 3 distinct EA
+  partners × share 0.2 / 0.34 / 0.506 / 0.76 × 20 seeds × 10 s: 6304 → 0 / 1 / 5 / 0; 4256 → 0 / 1 / 3 / 0; 4224 →
+  0 / 1 / 3 / 0 (best 25 %). Go rule (≥ 40 % on ≥ 2 of 3) not met → **the partner-feed line stops here.**

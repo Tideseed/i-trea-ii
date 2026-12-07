@@ -2,6 +2,7 @@
 
 **I-TREA II (Interactive Three Ranks Evolutionary Algorithm, part II) is a GPU evolutionary algorithm (EA) that runs beside
 exact MIP solvers (SCIP, NVIDIA cuOpt) on hard MIP instances and exchanges solutions with them while they run.**
+- **THE AIM (Berk 2026-11-25, [[D-043 The aim — I-TREA II helps cuOpt tackle the hardest problems better|D-043]]):** "I-TREA II helps cuOpt tackle the hardest problems better" — not "I-TREA II is better". Control = cuOpt alone; SCIP wins are not news.
 - **Claim under test, a hypothesis and not a finding:** the coupled system beats either method alone
   ([[D-007 Main claim — the coupling beats either method alone|D-007]]).
 - **Aim:** lift each solver's weakest cases ([[D-013 Aim — lift each solver's weakest cases|D-013]]).
@@ -9,6 +10,10 @@ exact MIP solvers (SCIP, NVIDIA cuOpt) on hard MIP instances and exchanges solut
   Berk's brief: [[Research question and spec]].
 
 ## Where it stands (2026-10-16, 13:1x)
+
+> **Stopped 2026-12-07** — the search line stopped (Berk): the aim (D-043) is not shown reliably; no new runs, seeds or re-reads.
+> What helped a stalled cuOpt was a sub-MIP relay; the EA's own share holds on one instance (nag). Development results only. See [[D-051 Search line stops — checkpoint 2026-12-07|D-051]] and the [[2026-12-07 Closing note — what helped a stalled cuOpt and what did not|closing note]].
+> The 'Next' and 'Running now' lines below are superseded.
 
 Every number on this page is development data, interim and descriptive. No confirmatory experiment has run.
 
@@ -26,6 +31,8 @@ Every number on this page is development data, interim and descriptive. No confi
   is INCOMPLETE. **Nothing is running.**
 - **Known loss and next:** chromaticindex1024-7 (the EA's presence slows cuOpt; CUDA MPS is "Not for v1"). After C1:
   cuOpt 26.10, prereg-v2, the staged external runs (ITX-1); v1 at the end of November 2026.
+- **2026-10-30 — cuOpt 26.10 released:** [[D-034 frozen-v2 is re-read on cuOpt 26.10 — C1's set with cuOpt alone in the same window, two seeds first, four on a hint|D-034]]
+  re-reads C1's set on it before prereg-v2 (rules fixed, not run). The phase-1 numbers stay those of cuOpt 26.08.
 
 Phase 1 in one note: [[2026-10-17 Phase 1 — development until C1]] (final; the four-seed result is its § 7).
 
@@ -71,15 +78,15 @@ Phase 1 in one note: [[2026-10-17 Phase 1 — development until C1]] (final; the
 
 ## Status
 
-| item | state (2026-10-16, 13:1x) | record |
+| item | state (2026-10-16, 13:1x; rows marked 11-03 updated 2026-11-03) | record |
 |---|---|---|
 | confirmatory experiments | none run; pre-registration v3.1 binding since `prereg-v1`; prereg-v2 owed before any external A9 run | [[D-002 Pre-registration — hypotheses, arms, analysis\|D-002]], #32 |
 | A9 frozen configuration | `configs/frozen-v2.yaml` = `configs/itrea2-dev-rc-3way-ysync-ld0.yaml` (EA hash `835c7c5a249c`, A9 run hash under ext `f345de0ab936`), written 10-16 after Berk's C1 go; byte-identical until the prereg-v2 tag | D-026, D-029, D-033 |
 | A3 development default | `configs/itrea2-dev-rc-ld.yaml` (`f030e23909ad`, with LP decode) | D-017 |
 | C1 | **four seeds (D-031, 136 runs VALID): hint 0.798, guard +0.045** — the phase-1 interim result; harm flags beside on glass4 (DRIFT, D-032) and comp21 (edge). Two-seed readings: old default (10-13) 0.827 / +0.063; candidate (D-030) 0.809 / +0.050. cuOpt alone's crashes on comp21 (3 of 4 seeds) are kept as outcomes; with them excluded the letter reads INCOMPLETE | D-022, D-030, D-031, D-032 |
 | external standard ITX-1 | built and merged; M4 calibration 30 of 30, **OUTSIDE**: R 1.313 [1.091, 1.618] on the call clock — the footprint and the machine | D-021; [[2026-10-11 D-021 measurements M1–M3 and the interim calibration\|M1–M4 note]] |
-| v1 external runs | ITX-1 in stages: stage 1 = the 20-instance panel + 5 instances where cuOpt finds no solution; the rest of the core only after a hint (ratio ≤ 0.95); a guard stage always | D-021, D-024 |
-| cuOpt 26.10 | our cuopt#2073 is fixed in 26.10; on release: venv, API check, re-baseline (#31) | [[Roadmap]] |
+| v1 external runs | **11-03:** sets from GAMS's October cuOpt 26.10 column (D-035, Berk "Keep the rule, n = 31"): T1 = 31 H_cu decision instances; stage 1 = the 15-instance panel (p05 5 + p01 10); hint ≤ 0.95 over those 15; the rest of the core only after a hint; a guard stage always. A0 owes one run (map16715-04) | D-021, D-024, D-035 |
+| cuOpt 26.10 | **11-03:** released and installed (`~/venvs/itrea-cuopt2610`); D-034 re-read C1 on it: outcome (a), hint 0.835, guard +0.095 (four seeds, 136 runs VALID); Berk (11-03): prereg-v2 on 26.10 with frozen-v2 unchanged | D-034, [[Roadmap]] |
 | v1 | end of November 2026 (aim Fri 11-27, hard end Mon 11-30) on cuOpt 26.10; on 26.08 if 26.10 is not out by Fri 11-06 (to be confirmed with Berk then) | D-019 |
 | windows | daytime only (Berk: "No nights") | D-009, D-019 |
 | C1 milestone issues | #23, #26 (carried to phase 2), #27, #29, #30, #33, #36, #37; the C1 freeze `configs/frozen-v2.yaml` (written 10-16) | [[Roadmap]] (status per issue) |

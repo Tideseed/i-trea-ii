@@ -8,7 +8,8 @@ on where each family sits on disk and how it is used: `vault/10-design/Datasets.
 |---|---|---|
 | `dev_set.csv` | the 9 development instances, with stratum, reason and stage-1 SCIP measurements (D-010) | chosen by hand, 2026-10-06 |
 | `classprobe_set.csv` | the 8 class-probe instances, with group and one-thread LP time (D-014) | chosen by hand, 2026-10-07 |
-| `mipfeas_strata.csv` | D-021's fixed external sets over the 233 MIPfeas instances (hashed in `prereg-v2`) | `tools/derive_mipfeas_strata.py` |
+| `mipfeas_strata.csv` | D-021's fixed external sets over the 233 MIPfeas instances (hashed in `prereg-v2`). Since 2026-11-03 (D-035) the sets come from GAMS's October 2026 archive (cuOpt 26.10); sha256 `04b421521d12…`. The columns `p_cuopt_2608` and `H_cu_2608` keep the 26.08 values | `tools/derive_mipfeas_strata.py` |
+| `mipfeas_strata_2608.csv` | the same table as D-021 fixed it on 2026-10-12, from the September 2026 archive (cuOpt 26.08); kept unchanged, sha256 `c0221d429f33…`. The committed A0 job files (`jobs/itx-a0*.jsonl`) were written from it | `tools/derive_mipfeas_strata.py` (the version before D-035) |
 | `hardness_from_optopt.csv` | 386 instances: P(60) / P(300) from the predecessor study's grid; background only, never a selection criterion | from the predecessor study `berkorbay/optopt` (MIT); provenance per row in its `source` column |
 | `runs.parquet`, `incumbents_checked.parquet` | the run table and the checked incumbents | `itrea build-runs`; not committed (`.gitignore`) |
 
@@ -61,16 +62,29 @@ the instances should cite the sources as follows. Bibliography keys refer to `pa
   Demonstrations Track*, PMLR 176, 220–231 (`gasse2022ml4co`).
 
 ### GAMS MIPfeas benchmark (published values)
-- **Used:** GAMS's published results archive of 16 September 2026 (results, traces and the scoring script
-  `create_primalintegral.py` of 2026-09-15; source and sha256 in `vault/10-design/Datasets.md` and D-020). The MIPfeas
-  instance set is MIPLIB 2017's benchmark set minus its 7 infeasible instances (233).
-- **Published values in `mipfeas_strata.csv`:** `p_cuopt` (the published per-instance primal integral of cuOpt 26.08 on
-  the GB10, column `cuopt-gb10` of their `primalintegral.csv`), `p_scip10` (SCIP 10, column `scip`), `z_star` (their
-  reference objective, `optimal_objective.csv`), and `p300_scip` on the rows with `w_source` = `gams-scip10`, which is
-  computed from their published SCIP 10 traces. Every other column is ours.
+- **Used:** two of GAMS's published results archives. The archive of 16 September 2026 (results, traces and the
+  scoring script `create_primalintegral.py` of 2026-09-15; D-020). The archive of 30 October 2026 (every solver on a
+  GB10 machine; cuOpt 26.10, SCIP 10.1.0; D-035). Source and sha256 of both are in `vault/10-design/Datasets.md`. The
+  MIPfeas instance set is MIPLIB 2017's benchmark set minus its 7 infeasible instances (233).
+- **Published values in `mipfeas_strata.csv`** (since 2026-11-03, D-035: the October archive):
+  - `p_cuopt`: the published per-instance primal integral of cuOpt 26.10 on the GB10, column `cuopt` of the October
+    `primalintegral.csv`. `H_cu` and `H_cu_p05` are read from it.
+  - `p_scip10`: SCIP 10.1.0 on the GB10, column `scip` of the same file.
+  - `p300_scip` on the rows with `w_source` = `gams-scip10` (satellites2-40, supportcase22): computed from the
+    published SCIP 10.1.0 trace of the October archive.
+  - `p_cuopt_2608`: cuOpt 26.08 on the GB10, column `cuopt-gb10` of the September `primalintegral.csv`. `H_cu_2608` is
+    read from it (D-021's H_cu).
+  - `z_star`: their reference objective (`optimal_objective.csv`; the same in both archives).
+  - Every other column is ours.
+- **Published values in `mipfeas_strata_2608.csv`** (D-021's table, kept as it was): `p_cuopt` = cuOpt 26.08
+  (`cuopt-gb10`), `p_scip10` = SCIP 10.0.1 on the Intel 285K (September `scip`), and `p300_scip` of the two
+  `gams-scip10` rows from that SCIP 10.0.1 trace. It has no `_2608` columns: its own `p_cuopt` / `H_cu` are the 26.08
+  ones.
 - **Scoring:** `itrea.analysis.metrics.gams_integral` (column `pt_gams` in our tables) is our reimplementation of their
-  `calculate_primal_integral`; on all 3,495 of their traces it reproduces their function. Neither their script nor their
-  archive is redistributed here (the archive contains no licence file).
+  `calculate_primal_integral`; on all 3,495 of their September traces it reproduces their function, and it reproduces
+  the October `primalintegral.csv` to ≤ 2.2e-16 per instance on the columns D-035 checked (cuOpt on the GB10 and the
+  B200, SCIP, SCIP-Conc). Neither their scripts nor their archives are
+  redistributed here (the archives contain no licence file).
 - **Cite:** Bussieck, M., & Dirkse, S. (2026). Expanding the Focus: Introducing the MIPfeas Benchmark. GAMS blog,
   <https://www.gams.com/blog/2026/03/expanding-the-focus-introducing-the-mipfeas-benchmark/> (`bussieck2026mipfeas`);
   for the results page, Bussieck, M. (2026). Open Source MIPFEAS Benchmark on the MIPLIB2017 Instances, in H. D.

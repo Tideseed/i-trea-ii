@@ -125,7 +125,8 @@ def test_cuopt_rmm_limit_run_writes_trace_and_incumbents(tmp_path, cover):
     s = json.loads((run / "cuopt.summary.json").read_text())
     assert (run / "cuopt.events.jsonl").exists() and (run / "cuopt.incumbents.npz").exists()
     assert s["rmm_limit_bytes"] == int(0.5 * 1024**3) and 0 < s["rmm_peak_bytes"] <= s["rmm_limit_bytes"]
-    assert s["versions"]["cuopt"].startswith("26.08")
+    from itrea.solvers.cuopt_run import installed_metadata_version, version_matches
+    assert version_matches(s["versions"]["cuopt"], installed_metadata_version())    # the installed cuOpt (D-034)
     assert s["cpu_threads"] == 2 and s["timing"]["time_limit_s"] <= 20.0
     if rc == 1:                     # the measured behaviour under 0.5 GB
         assert s["exit_reason"] == "exception" and s["error_status"] == 6, s.get("error")
@@ -208,3 +209,20 @@ def test_cuopt_parameters_gap_zero_and_24_threads(cover):
     assert args.cpu_threads == 24 and args.mip_gap_zero
     assert not C.build_parser().parse_args(["--instance", str(path), "--seed", "0", "--budget", "1", "--run-dir", "x",
                                             "--no-barrier"]).mip_gap_zero
+
+
+def test_version_matches_compares_major_and_minor():
+    from itrea.solvers.cuopt_run import version_matches
+    assert version_matches("26.10.00", "26.10") and version_matches("26.10.0", "26.10")
+    assert version_matches("26.10.00a294.post261013051018", "26.10")
+    assert not version_matches("26.08.00", "26.10") and not version_matches("26.1.0", "26.10")
+
+
+
+def test_release_and_malformed_versions():
+    from itrea.solvers.cuopt_run import expected_release, is_release, version_matches
+    assert is_release("26.10.0") and is_release("26.10.00")
+    assert not is_release("26.10.0a294.post261013051018") and not is_release("26.10.0rc1")
+    assert expected_release("26.10.0", "26.10") and not expected_release("26.10.0a294", "26.10")
+    for bad in ("26", "2610", "26.x", "", None, "26.1a0"):
+        assert not version_matches(bad, "26.10")                                   # never raises

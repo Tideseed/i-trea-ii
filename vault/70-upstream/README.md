@@ -22,6 +22,9 @@ not cover any particular one. The same applies to anything submitted elsewhere (
 | file | project | status |
 |---|---|---|
 | [[2026-10-07 NVIDIA-cuopt 2073 — SetSolutionCallback with presolve]] — NVIDIA/cuopt#2073 (feature request: accept solutions mid-run without disabling presolve; filed 2026-10-07 with Berk's yes, edited to add how SCIP handles it) | cuOpt | **fixed** by PR #2098 (merged 2026-10-12, in 26.10); verified on the 26.10 nightly 2026-10-13 (presolve on, injection crushed and accepted, invalid offers rejected); limitation found: SET polled only on GPU-population improvements — follow-up drafted, not posted |
+| [[2026-11-29 NVIDIA-cuopt 2382 — presolve returns OPTIMAL with a binary rounded below an implied bound]] — NVIDIA/cuopt#2382 (bug report: default presolve returns OPTIMAL with a binary rounded below an implied bound, singleton rows with large coefficients; cuOpt 26.10.0; filed 2026-11-29 with Berk's yes) | cuOpt | **open** (2026-12-07); no maintainer reply recorded here |
+| [[2026-12-07 NVIDIA-cuopt 2400 — poll SetSolutionCallback while the search is stalled]] — NVIDIA/cuopt#2400 (feature request: poll SET callbacks while stalled; filed 2026-12-07 with Berk's yes "post both issues") | NVIDIA/cuopt | filed, open |
+| [[2026-12-07 NVIDIA-cuopt 2401 — initial solution bound check uses an absolute 1e-8]] — NVIDIA/cuopt#2401 (bug: initial solution rejected for 1e-8 bound violations; filed 2026-12-07 with Berk's yes) | NVIDIA/cuopt | filed, open |
 
 Candidates seen so far (not drafted): none. Items from the predecessor (HiGHS `time_limit` on `s100`, ERGO-Code/HiGHS
 #3314) are optopt's and are not re-filed from here.

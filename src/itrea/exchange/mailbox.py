@@ -19,6 +19,8 @@ Files in a run's mailbox directory:
                        ORIGIN_SOLVER — cuOpt's own channel, so the solver's `to_ea` (latest message wins) is never
                        overwritten by the third process
     to_ea_cuopt_info.json  cuOpt -> EA: {"seq", "t", "incumbent", "dual_bound", "status", "solver": "cuopt"}
+    to_cuopt.npz       EA -> cuOpt (arm A10, D-041, `exchange.to_cuopt`): X (1, n) canonical order, obj (1,), seq, t,
+                       origin — the EA's own improvement over cuOpt's incumbent; latest message wins (one pending offer)
     ready.<role>       a process has read the instance and is waiting at the barrier
     start              the runner releases both: {"t0": monotonic seconds, "epoch"}
     stop               written when the pair must end (budget, failure); both sides stop promptly
@@ -176,6 +178,7 @@ class Mailbox:
         self.lps = Channel(self.dir / "to_ea_lps.npz")
         self.to_ea_cuopt = Channel(self.dir / "to_ea_cuopt.npz")        # arm A9 (D-015): cuOpt's own channels
         self.info_cuopt = InfoChannel(self.dir / "to_ea_cuopt_info.json")
+        self.to_cuopt = Channel(self.dir / "to_cuopt.npz")              # arm A10 (D-041): EA -> cuOpt
 
     # ------------------------------------------------------------ order
     def write_order(self, names) -> None:

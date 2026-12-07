@@ -29,6 +29,11 @@
 # at their defaults under the _LATE_DEFAULTS rule, and the `host` section (the EA host's CUDA scheduling flag and its
 # nice after the LP worker's spawn; R1 of the C1 diagnosis) at its defaults ("auto", 0), left out of the hash while
 # every field of it is at its default.
+# 2026-12-05 (hash unchanged): repair.submip ("off"), submip_time_limit (20.0), submip_free_share (0.1) and
+# submip_workers (1) — D-048 N phase B, the neighbourhood sub-MIP worker — added at their defaults under the
+# _LATE_DEFAULTS rule.
+# 2026-12-05 (hash unchanged): repair.submip_seed_offset (0) — D-048 phase C — at its default, same rule.
+# 2026-12-06 (hash unchanged): repair.submip_n2_slices (1) — D-050 — at its default, same rule.
 # Load with EAConfig.from_yaml("configs/itrea2-default.yaml"). Unknown keys are an error.
 name: itrea2-default
 population:
@@ -42,6 +47,7 @@ ranks:
   y: 0.1
   elite_basis: feasible
   rank1_twins: drop
+  rank1_distinct: vector         # D-048 R7
   rank1_mode: top
   rank1_size: 0
   rank1_min_diff: 0
@@ -94,6 +100,8 @@ repair:
   weight_bump: 1.0
   max_candidates: 16
   p_random_walk: 0.0
+  lp_decode_cold: fixed          # D-048 step 0
+  ls_mem_frac: 0.0               # D-048 R5
   row_scan_cap: 0
   row_scan_filter: false
   continuous: auto
@@ -103,6 +111,12 @@ repair:
   lp_decode_infeasible: true
   lp_decode_gate: none
   lp_decode_nice: 10
+  submip: "off"                  # D-048 N phase B (A5 only)
+  submip_time_limit: 20.0
+  submip_free_share: 0.1
+  submip_workers: 1
+  submip_seed_offset: 0           # D-048 phase C
+  submip_n2_slices: 1             # D-050
 exchange:
   enabled: true
   to_solver: true
@@ -115,11 +129,14 @@ exchange:
   use_dual_bound: true
   use_root_lp: true
   from_cuopt: false
+  to_cuopt: false               # arm A10 (D-041): EA -> cuOpt offers; off = nothing written
 seeding:
   random: 0.5
   lp_rounding: 0.5
   lp_source: solver
   lp_time_limit: 60.0
+  shortfall_backoff: false       # D-048 R3a
+  warm_start: ""                # D-044: a <role>.sol.json.gz injected at t0; "" = off
 stagnation:
   gens: 50
   immigrant_frac: 0.25
@@ -166,10 +183,13 @@ repair_clock:
   cap_s: 10.0
   cap_factor: 3.0
   pin_lp: true
+  warm_post: false               # D-048 R4b
+  no_gain: stay                  # D-048 R4
 backoff:
   enabled: false
   mode: active
   forced_duty: 1.0
+  hold_s: 60.0                       # hold mode (D-041): phase H (duty 0) ends here at the latest
   yield_level: 2
   levels: 2
   yield_until_s: 30.0

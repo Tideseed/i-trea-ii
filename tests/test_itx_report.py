@@ -1,7 +1,8 @@
-"""`itrea itx-report` (D-021, ITX-1) on SYNTHETIC run tables over the committed instance sets: the ε-floored effect,
+"""`itrea itx-report` (D-021, ITX-1) on SYNTHETIC run tables over D-021's instance sets: the ε-floored effect,
 the ratio-of-means bootstrap, run selection (void / failed / duplicates / integrity), the target, the minimum, the
 stratified estimates, the computed race and the secondaries, the geo-means, D-019's literal readings, both clocks
-(R10) and M6's lane reading."""
+(R10) and M6's lane reading. The tests run on D-021's 26.08 table (`datasets/mipfeas_strata_2608.csv`), whose
+sets they were built on; one runs the same synthetic report on the committed D-035 table."""
 from __future__ import annotations
 
 import math
@@ -12,7 +13,15 @@ import pytest
 
 from itrea.analysis import itx_report as X
 from itrea.analysis import metrics as M
-from itrea.analysis.itx_strata import read_strata
+from itrea.analysis.itx_strata import STRATA_CSV_2608
+from itrea.analysis.itx_strata import read_strata as _read_strata
+
+
+def read_strata():
+    """D-021's 26.08 table (64 H_cu-unseen, 30 at P >= 0.5, a 20-instance panel): the synthetic expectations below are
+    its; `test_report_on_the_committed_d035_table` reads the committed one."""
+    return _read_strata(STRATA_CSV_2608)
+
 
 LAB = X.labels("26.10")
 INTACT = dict(incumbents_missing="", n_inc_unchecked=0, inc_count_mismatch="", pre_t0=False, n_inc_bad_t=0,
@@ -62,23 +71,130 @@ def test_select_runs():
     assert "status void" in why["b"][0] and "refused" in why["d"][0] and "not intact" in why["e"][0]
 
 
-def _synthetic_report(gap_launch=0.0):
+def _synthetic_report(gap_launch=0.0, st=None, drop_a0=()):
     """Every instance that runs (the 233 minus the list): A6F reaches z* at 60 s, A9 at 30 s on H_cu-unseen and at
-    60 s elsewhere; A0 at 90 s; on W_SCIP-unseen A0 at 300 s. The launch offsets differ by `gap_launch`."""
-    st = read_strata()
+    60 s elsewhere; A0 at 90 s; on W_SCIP-unseen A0 at 300 s. The launch offsets differ by `gap_launch`. `drop_a0`:
+    instances without an A0 run."""
+    st = read_strata() if st is None else st
     spec = []
     for _, r in st[~st["does_not_fit"]].iterrows():
         n = r["name"]
         h = bool(r["decide"] and r["H_cu"])
         spec.append((n, LAB["A9"], 2000, 30.0 if h else 60.0, dict(startup_offset_s=1.0 + gap_launch)))
         spec.append((n, LAB["A6F"], 2000, 60.0, dict(startup_offset_s=1.0)))
-        spec.append((n, LAB["A0"], 2000, 300.0 if (r["decide"] and r["W_SCIP"]) else 90.0,
-                     dict(startup_offset_s=0.2)))
+        if n not in set(drop_a0):
+            spec.append((n, LAB["A0"], 2000, 300.0 if (r["decide"] and r["W_SCIP"]) else 90.0,
+                         dict(startup_offset_s=0.2)))
         if r["panel"]:
             spec.append((n, LAB["A9"], 2001, 36.0 if h else 60.0))
             spec.append((n, LAB["A6F"], 2001, 60.0))
     runs, inc = _table(spec)
     return X.report(runs, inc, st), st
+
+
+def test_report_on_the_committed_d035_table():
+    """The same synthetic runs on the committed table (D-035: cuOpt 26.10's column): H_cu-unseen 31, the panel 15,
+    H_cu at P >= 0.5 5 decision instances; the per-instance table carries both GAMS cuOpt columns."""
+    st = _read_strata()
+    res, _ = _synthetic_report(st=st)
+    ag = res["aggregates"]
+    c = ag["call"]
+    assert ag["counts"] == dict(decide=215, H_cu_unseen=31, W_SCIP_unseen=62, run_set=230, exposed_decide=31)
+    t = c["target"]
+    assert (t["n"], t["N"], t["missing"]) == (31, 31, 0) and t["ratio"] == pytest.approx(0.5) and t["met"] and \
+        t["better_shown"] and t["complete"] and (t["improved"], t["worse"]) == (31, 0)
+    assert c["guard"]["n"] == 215 and c["guard"]["mean_d"] == pytest.approx(31 * 0.5 / 215)
+    assert (c["target_p05"]["N"], c["target_p05"]["n"]) == (5, 5)
+    assert c["A2F_vs_race_panel"]["N"] == 15
+    sec = c["secondary"]
+    race = sec["A9_vs_race_Hcu"]
+    assert (race["n"], race["N"], race["missing_runs"]) == (31, 31, {})
+    assert (sec["A9_vs_A0_Wscip"]["n"], sec["A9_vs_A0_Wscip"]["N"]) == (62, 62) and sec["A9_vs_A0_Wscip"]["complete"]
+    assert ag["missing_runs"]["A0"] == dict(where=ag["missing_runs"]["A0"]["where"], N=71, names=[])
+    r = pd.DataFrame(res["instances"]).set_index("instance")
+    s8 = st.set_index("name")
+    assert (r["p_gams_cuopt_2610"] == s8.loc[r.index, "p_cuopt"]).all() and \
+        (r["p_gams_cuopt_2608"] == s8.loc[r.index, "p_cuopt_2608"]).all()
+    assert res["strata_cuopt_source"] == "26.10" and "GAMS cuOpt column: 26.10" in X.markdown(res)
+    # R36 on the October archive (D-035): cuOpt as GAMS ran it (Threads 24, all 20 cores), the CPU solvers at 10
+    assert X._gams_footprint("gb10", "cuopt-26-10") == "GB10, 20 cores / 24 threads + GPU"
+    assert X._gams_footprint("gb10", "scip-soplex-10-1-0") == "GB10, 10 threads"
+    from itrea.analysis.mipfeas import GAMS_DIR_2610
+    if (GAMS_DIR_2610 / "trc_files").is_dir():
+        pub = X.published_rows(r, GAMS_DIR_2610)
+        assert pub["subset"] == 230 and {"gb10_cuopt-26-10", "gb10_scip-soplex-10-1-0", "b200_cuopt-26-10"} <= \
+            set(pub["rows"])
+        assert pub["rows"]["gb10_cuopt-26-10"]["n"] == 230 and \
+            pub["rows"]["gb10_scip-soplex-10-1-0"]["footprint"] == "GB10, 10 threads"
+
+
+def test_a_missing_a0_run_is_named_not_dropped():
+    """D-035 (review consumers-1): map16715-04 joined H_cu-unseen on the October column and has no A0 run (A0 ran
+    D-024 (f)'s 81 of the 26.08 sets). A secondary or R8's race that meets an instance without the A0 run it needs
+    reads "n of N" and names it — per comparison (`missing_runs`) and once at the top (`missing_runs.A0`) — in the
+    JSON and the markdown. Here also a W-only instance and a panel instance outside W_SCIP lack A0."""
+    st = _read_strata()
+    s = st.set_index("name")
+    w_only = sorted(s.index[s["decide"] & s["W_SCIP"] & ~s["H_cu"]])[0]
+    panel = sorted(s.index[s["panel"] & ~s["W_SCIP"]])[0]
+    res, _ = _synthetic_report(st=st, drop_a0=("map16715-04", w_only, panel))
+    ag = res["aggregates"]
+    assert ag["missing_runs"]["A0"]["names"] == sorted(["map16715-04", w_only, panel]) and \
+        ag["missing_runs"]["A0"]["N"] == 71
+    for clock in ("call", "launch"):
+        c = ag[clock]
+        race, w = c["secondary"]["A9_vs_race_Hcu"], c["secondary"]["A9_vs_A0_Wscip"]
+        assert (race["n"], race["N"], race["missing"], race["complete"]) == (29, 31, 2, False)
+        assert race["missing_runs"] == {"map16715-04": ["A0"], panel: ["A0"]}
+        assert (w["n"], w["N"], w["missing"]) == (61, 62, 1) and w["missing_runs"] == {w_only: ["A0"]}
+        ar = c["A2F_vs_race_panel"]                      # no A2F run in this table: all 15 named, the panel one also A0
+        assert (ar["n"], ar["N"], ar["missing"]) == (0, 15, 15) and ar["missing_runs"][panel] == ["A2F", "A0"]
+        assert c["target"]["complete"] and c["target"]["missing_runs"] == {}        # the target needs no A0
+    md = X.markdown(res)
+    assert f"**A0 runs missing** on H_cu ∪ W_SCIP unseen" in md and \
+        ", ".join(sorted(["map16715-04", w_only, panel])) in md
+    assert "A9_vs_race_Hcu (n 29 of 31)" in md and "INCOMPLETE, 2 of 31 missing:" in md and \
+        "map16715-04 (no A0)" in md
+    assert f"A9_vs_A0_Wscip (n 61 of 62)" in md and f"{w_only} (no A0)" in md
+    # an A0 run present without a launch-clock value (no start-up offset) is named as such, not as a missing run
+    runs, inc = _table([("map16715-04", LAB["A9"], 2000, 30.0), ("map16715-04", LAB["A6F"], 2000, 60.0),
+                        ("map16715-04", LAB["A0"], 2000, 90.0, dict(startup_offset_s=float("nan")))])
+    one = X.report(runs, inc, st[st["name"] == "map16715-04"])["aggregates"]
+    assert one["call"]["secondary"]["A9_vs_race_Hcu"]["missing_runs"] == {} and one["missing_runs"]["A0"]["names"] == []
+    assert one["launch"]["secondary"]["A9_vs_race_Hcu"]["missing_runs"] == {"map16715-04": ["A0 on this clock"]}
+
+
+def test_a_26_08_table_reports_no_26_10_value():
+    """Review consumers-3 / determinism-1: on D-021's 26.08 table (`datasets/mipfeas_strata_2608.csv`, read_strata's
+    cuopt_source "26.08") `p_cuopt` is cuOpt 26.08's, so the per-instance `p_gams_cuopt_2610` is empty (NaN, None in
+    the JSON) and `p_gams_cuopt_2608` holds the table's value; the report names the source."""
+    res, st = _synthetic_report()
+    assert st.attrs["cuopt_source"] == "26.08" and res["strata_cuopt_source"] == "26.08"
+    r = pd.DataFrame(res["instances"]).set_index("instance")
+    assert r["p_gams_cuopt_2610"].isna().all()
+    assert (r["p_gams_cuopt_2608"] == st.set_index("name").loc[r.index, "p_cuopt"]).all()
+    assert all(x["p_gams_cuopt_2610"] is None for x in X._jsonable(res)["instances"])
+    assert "GAMS cuOpt column: 26.08 (a table from before D-035" in X.markdown(res)
+
+
+def test_cli_defaults_are_d035s(tmp_path, monkeypatch):
+    """Review tests-3: `itrea itx-report` with no --strata / --gams-dir reads the committed D-035 table and R36's rows
+    from the October archive (mipfeas.GAMS_DIR_2610), not September's."""
+    from itrea.analysis import mipfeas as MF
+    from itrea.analysis.itx_strata import STRATA_CSV
+    a = X.build_parser().parse_args([])
+    assert a.gams_dir == str(MF.GAMS_DIR_2610) != str(MF.GAMS_DIR) and a.strata == str(STRATA_CSV)
+    seen = {}
+
+    def fake_report(runs, inc, strata, cuopt, gams_dir, bca, registered=None):
+        seen.update(gams_dir=gams_dir, source=strata.attrs.get("cuopt_source"), n=len(strata))
+        return {}
+    (tmp_path / "runs.parquet").write_bytes(b"")
+    monkeypatch.setattr(X, "report", fake_report)
+    monkeypatch.setattr(X, "markdown", lambda res: "")
+    monkeypatch.setattr(X.pd, "read_parquet", lambda p: pd.DataFrame())
+    assert X.main(["--runs", str(tmp_path / "runs.parquet"), "--inc", str(tmp_path / "runs.parquet")]) == 0
+    assert seen == dict(gams_dir=str(MF.GAMS_DIR_2610) if MF.GAMS_DIR_2610.exists() else None, source="26.10", n=233)
 
 
 def test_report_on_synthetic_runs():

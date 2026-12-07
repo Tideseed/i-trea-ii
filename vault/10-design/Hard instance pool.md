@@ -60,6 +60,16 @@ probe by structural class among SCIP-weak instances) and are **permanently exclu
 `pool-v1` is written. 15 of the 17 are MIPLIB candidates (7 development + 8 class probe), one is a PGLib-UC `ca` case
 and one an ML4CO validation case (`item_placement_9903`).
 
+**Rule fixed 2026-11-15 (before the freeze ran on the real screening data; code `hardset.excluded_names` / `classify`):**
+- **Instance level only.** The 17 are removed; their group and family mates stay eligible. A group-level reading would
+  also remove 58 other candidates (48 of them the `neos` group), which no record intended.
+- **After the stratum rules, before bucketing.** Every stratum rule (ML4CO's top half of its candidates included) is
+  computed as if the list did not exist; each listed instance then loses its stratum (reason "development / class-probe
+  instance", the stratum it would have had kept as `excluded_stratum`), so it never takes or shifts a bucket slot.
+- **Run order (D-036 § 3):** `hardset.run_order`, test side only, `numpy.default_rng(20261112)`, strata interleaved by
+  the rule of `itrea.experiments.pool.order_blocks` (D-002 § 6); the column `run_order` in `hard_pool.csv` is the
+  record (numpy version in the report), not a re-derivation.
+
 ## Strata and quotas (test / tuning)
 **Open points, stated 2026-10-10 (not decided here):**
 - **Test-set size.** D-002 fixes the quotas below (32 test / 16 tuning), and `hardset.py` still codes them; D-010 §4

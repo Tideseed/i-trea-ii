@@ -423,19 +423,28 @@ time unless `--recheck`.
 - **synthetic rows** (`synthetic = True`, arm `A0+A5`): the uncoupled portfolio of D-002 v3 H2 — the pointwise best of
   the checked A0 and A5 trajectories of the same block.
 
-**`datasets/mipfeas_strata.csv`** (D-021 R3 / R4 / R31 / R33; `tools/derive_mipfeas_strata.py`, read by
-`itrea.analysis.itx_strata.read_strata`; committed and hashed in prereg-v2, sha256 `c0221d429f33…` since the review
-fixes of 2026-10-12 — `d2ad90ee040e…` before, the same sets) —
-one row per instance of MIPfeas's 233: `name`, `instance`, `dev` / `unseen` (the 15 development and class-probe
+**`datasets/mipfeas_strata.csv`** (D-021 R3 / R4 / R31 / R33, source column moved by D-035;
+`tools/derive_mipfeas_strata.py`, read by `itrea.analysis.itx_strata.read_strata`; hashed in prereg-v2).
+**Since 2026-11-03 (D-035) it is read from GAMS's October 2026 archive (cuOpt 26.10), sha256 `04b421521d12…`**
+(`04b421521d12966054961216c2cf4eaa567e3216209c85ac335c576ced08dab8`). Before that it was D-021's 26.08 table, sha256
+`c0221d429f33…` since the review fixes of 2026-10-12 (`d2ad90ee040e…` before, the same sets). That table is kept
+unchanged as `datasets/mipfeas_strata_2608.csv`; the A0 job files were written from it.
+One row per instance of MIPfeas's 233: `name`, `instance`, `dev` / `unseen` (the 15 development and class-probe
 instances among the 233 are not unseen), `ref_kind` (MIPLIB solu), `z_star` (GAMS's), `r12` (R12 applies: =opt=),
-`p_cuopt` (GAMS's published cuOpt-GB10 26.08 `pt_gams`, 2 = none), `H_cu` (>= 0.1 or none), `H_cu_p05` (>= 0.5 or
-none), `p300_scip` and `w_source` (our screening's Berthold P(300), seed 900; satellites2-40 and supportcase22 from
-GAMS's SCIP 10 trace), `p_scip10` (GAMS's published SCIP 10 `pt_gams`), `W_SCIP` (P(300) >= 0.5), `W_only`, `E`,
-`does_not_fit` (M3's list), `decide` (unseen and not on the list: 215), `e_quartile` (1–4 for E on the decision set),
-`e_sample`, `panel`, `panel_group` (p05 | p01), `tier` (T1 | T2 | T3 | "" for the list), `t4`, `t5`, `exposed` (R33:
-D-020's calibration sample and M3's probe, whose A6F 26.08 outcomes are seen before prereg-v2 — 37, 31 of them in the
-decision set). Booleans 0 / 1, floats %.17g, sorted by name; GAMS's published values read round trip (`p_cuopt`,
-`p_scip10` are exactly the published decimals; pandas' default parser missed 173 of them by up to 2.2e-16).
+`p_cuopt` (GAMS's published cuOpt 26.10 `pt_gams` on the GB10, October column `cuopt`, 2 = none; cuOpt 26.08's
+`cuopt-gb10` before D-035), `H_cu` (>= 0.1 or none), `H_cu_p05` (>= 0.5 or none), `p300_scip` and `w_source` (our
+screening's Berthold P(300), seed 900; satellites2-40 and supportcase22 from GAMS's SCIP 10.1.0 trace, October
+archive — the Intel 285K SCIP 10.0.1 trace before D-035), `p_scip10` (GAMS's published SCIP 10.1.0 `pt_gams` on the
+GB10; SCIP 10.0.1 before), `W_SCIP` (P(300) >= 0.5), `W_only`, `E`, `does_not_fit` (M3's list), `decide` (unseen and
+not on the list: 215), `e_quartile` (1–4 for E on the decision set), `e_sample`, `panel`, `panel_group` (p05 | p01),
+`tier` (T1 | T2 | T3 | "" for the list), `t4`, `t5`, `exposed` (R33: D-020's calibration sample and M3's probe, whose
+A6F 26.08 outcomes are seen before prereg-v2 — 37, 31 of them in the decision set), and since D-035 `p_cuopt_2608`
+(September's cuOpt 26.08 `cuopt-gb10`) and `H_cu_2608` (D-021's H_cu on it). The 26.08 values of every other column
+are in `datasets/mipfeas_strata_2608.csv`, which has no `_2608` columns (`read_strata` copies its `p_cuopt` / `H_cu`
+into them and marks the frame `attrs["cuopt_source"]` = "26.08"; `itrea itx-report` then leaves its
+`p_gams_cuopt_2610` empty). Booleans 0 / 1, floats %.17g, sorted by name; GAMS's published values read round trip
+(`p_cuopt`, `p_cuopt_2608`, `p_scip10` are exactly the published decimals; pandas' default parser missed 173 of them
+by up to 2.2e-16).
 
 **GAMS `.trc` export** (D-021 R16; `itrea gams-trc`, `itrea.analysis.gams_trc`): one trace per run and clock —
 `<instance>_gb10-f-<clock>_<arm label>-s<seed>.trc`, GAMS's six fields after two `*` lines: an `S` record at 0, an `I`
@@ -542,16 +551,19 @@ refused): per instance `pt_gams` at 600 and at 300, Berthold's P(300), the first
 trajectories, same seed; on the launch clock each with its own offset). The **ε-floored effect** d_ε = (P_ctrl −
 P_arm)/max(P_ctrl, P_arm, ε), ε = 60 γ-seconds / T (0.1 at 600). **Completeness** (pairs present of expected) on the
 decision set, on the census + E-sample basis (H_cu-unseen, W-only, E-sample = T1 + T2) and on T3's decision
-instances. Target: the ratio of mean `pt_gams` A9 / A6F on H_cu-unseen (64) with a 10,000-resample paired bootstrap
-(met <= 0.75; "better shown" = the 95 % interval's upper end < 1; the one-sided 95 % bound beside), improved / worse
-(d_ε ±0.10) with a two-sided sign test, the worst case — read only when all 64 pairs are present (else "incomplete
-(n of N)"); beside it the same on H_cu at P >= 0.5 (30, R3). Minimum: (a) the guard's mean d_ε over the decision set
+instances. Target: the ratio of mean `pt_gams` A9 / A6F on H_cu-unseen (31 since D-035; 64 on 26.08) with a
+10,000-resample paired bootstrap (met <= 0.75; "better shown" = the 95 % interval's upper end < 1; the one-sided 95 %
+bound beside), improved / worse (d_ε ±0.10) with a two-sided sign test, the worst case — read only when all 31 pairs are
+present (else "incomplete (n of N)"); beside it the same on H_cu at P >= 0.5 (5 since D-035; 30 on 26.08, R3). Minimum: (a) the guard's mean d_ε over the decision set
 (215) >= −0.05 (harm shown only if the whole interval is below) and (b) solutions found (`pt_gams` < 2) A9 >= A6F
 there — on basis "full" when every decision pair is present; on R31's **stratified estimates** (census of H_cu-unseen
 and W-only, the E-sample per quartile weighted N_q / 10: (a) the stratified guard, (b) the stratified count A9 − A6F
 >= 0) when T3 is incomplete and the census + E-sample is complete; "incomplete" otherwise (never "met").
-Secondary, Holm: A9 vs the race on H_cu-unseen, A9 vs A0 on W_SCIP-unseen (62). `--bca`: BCa intervals beside the
-ratio's and every mean d_ε's (target, guard, secondaries). R8: live A2F vs the race on the panel (ratio of means, d_ε).
+Secondary, Holm: A9 vs the race on H_cu-unseen, A9 vs A0 on W_SCIP-unseen (62). Each secondary and R8 reads "n of N"
+and names every instance without the run it needs (`missing_runs`); the report also lists, at the top, the instances of
+H_cu ∪ W_SCIP unseen with no A0 run (since D-035: map16715-04, new to H_cu-unseen, which A0 never ran). `--bca`: BCa
+intervals beside the ratio's and every mean d_ε's (target, guard, secondaries). R8: live A2F vs the race on the panel
+(15 since D-035; 20 on 26.08) (ratio of means, d_ε).
 Reported: geo-means at shift 0.001 and 1/30 per arm over the 230 run and the 215, both clocks; D-019's literal
 readings; the panel's 90th percentile of |d_ε| between seeds; GAMS's published rows re-scored by the port on exactly
 our completed subset. "Met" only when met on both clocks (R10); "met on the call clock only" with each arm's median /

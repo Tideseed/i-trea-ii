@@ -4,6 +4,10 @@
 ways and takes NVIDIA cuOpt's.**
 The aim: good feasible solutions sooner than SCIP alone or NVIDIA cuOpt alone, on each solver's hardest instances.
 
+> **Stopped 2026-12-07** — the search line stopped (Berk): the aim (D-043) is not shown reliably; no new runs, seeds or re-reads.
+> What helped a stalled cuOpt was a sub-MIP relay; the EA's own share holds on one instance (nag). Development results only. See D-051 (`vault/50-decisions/`) and the closing note (`vault/30-results/`).
+> The 'Next' and 'Running now' lines below are superseded.
+
 ## What this means for SCIP and cuOpt users
 
 **Short answer: yes, there is a real chance of a large gain on hard instances, but not on every one.** On instances where a
@@ -60,7 +64,7 @@ item_placement = item_placement_9903, doon = neos-2746589-doon, toguru = neos-47
 - **Caveats:** 17 development and class-probe instances, chosen and tuned on; descriptive only. Two harm flags (glass4,
   comp21-2idx) and cuOpt alone's crashes on comp21-2idx are carried into phase 2 (footnote 1).
 - **Paper:** [the interim report on phase 1](paper/main.pdf) (PDF, in progress).
-- **Next:** v1 by Mon 2026-11-30 (aim Fri 11-27): unseen instances, cuOpt 26.10, ITX-1 ([Roadmap]).
+- **Next:** v1 by Mon 2026-11-30 (aim Fri 11-27): unseen instances, cuOpt 26.10, ITX-1 ([Roadmap]). *(Superseded 2026-12-07: the search line stopped, v1 was not delivered; see D-051.)*
 
 ## Terms
 
@@ -146,6 +150,7 @@ into phase 2 and v1 as stated caveats ([D-033]).
 uv venv && source .venv/bin/activate
 uv pip install -e ".[dev,plots,gpu]"                                   # CPU + GPU backends, HiGHS, SCIP, tests
 uv pip install -e ".[cuopt]" --extra-index-url https://pypi.nvidia.com # cuOpt 26.08 (arms A2, A6, A9, H2)
+# cuOpt 26.10 (D-034): a separate environment, tools/env/README.md
 pytest -q                                                              # toy-scale; GPU tests skip without CuPy
 
 # Toy run: SCIP alone, 10 s, no GPU, no lease

@@ -83,6 +83,8 @@ class RankCfg:
     y: float = 0.10                    # Rank 1: the best ceil(y * basis) feasible individuals are protected
     elite_basis: str = "feasible"      # "feasible": ceil(y * #feasible) | "population": ceil(y * P)
     rank1_twins: str = "drop"          # "drop" (I-TREA: equal-objective twins leave Rank 1 for Rank 2) | "keep"
+    rank1_distinct: str = "vector"     # D-048 R7: "vector" (as before) | "integer_part": among feasible candidates with the
+                                       # same integer assignment only the best (key, age) can enter Rank 1
     rank1_mode: str = "top"            # "top": the best n1 feasible by (key, age) with the twin rule and the ratchet
                                        # (above) | "clearing" (D-016, cuOpt's population rule): best-first, a feasible
                                        # candidate joins Rank 1 only if it differs from every member already chosen in
@@ -168,6 +170,10 @@ class RepairCfg:
     weight_bump: float = 1.0           # fj: row-weight increase at a local minimum
     max_candidates: int = 16           # fj: candidate values per variable and step (x±1, bounds, tightening values)
     p_random_walk: float = 0.0         # fj / dense: at a local minimum, apply the least-bad move with this probability
+    lp_decode_cold: str = "fixed"      # D-048 step 0: "fixed" | "escalate" (time-outs not cached; the cold limit escalates
+                                       # x3 up to 60 s while no anchor basis exists). Late default
+    ls_mem_frac: float = 0.0           # D-048 R5: > 0 = the local search's chunk budget is this share of gpu_mem_gb (the
+                                       # phases never overlap), so all lanes fit one chunk; 0 = the shared budget (late default)
     row_scan_cap: int = 0              # fj: 0 = score every variable of the chosen row (spec); > 0 = rows longer than
                                        # this (in practice the cutoff row) are scored on a random cyclic window of this size
     row_scan_filter: bool = False      # fj, GPU only: inside that window skip variables that cannot move in the
@@ -190,6 +196,18 @@ class RepairCfg:
                                        # read and priming never take CPU from that LP on a shared core (R2, A9)
     lp_decode_nice: int = 10           # lp_decode: the worker's nice increment over the EA host (os.nice in the
                                        # worker; it inherits the host's nice at the spawn); 10 = the former constant
+    submip: str = "off"                # D-048 N phase B: "off" | "on" = the neighbourhood sub-MIP worker (`ea.submip`): a
+                                       # HiGHS MIP process searches a neighbourhood of the incumbent under the cutoff;
+                                       # its points join the next candidate set. A5 only (refused with
+                                       # exchange.from_cuopt). Late default
+    submip_time_limit: float = 20.0    # submip: seconds per sub-MIP (T). Late default
+    submip_free_share: float = 0.1     # submip: starting share of free integers (N2 padding, N3), adapted x / 1.5.
+                                       # Late default
+    submip_workers: int = 1            # submip: worker processes, each with one request outstanding. Late default
+    submip_seed_offset: int = 0        # submip: shifts every sub-MIP seed (padding, N3 block, HiGHS random_seed) by
+                                       # 1,000,000 x offset; 0 = phase B. D-048 phase C attribution band. Late default
+    submip_n2_slices: int = 1          # submip: an N2 request runs as up to this many re-seeded tries of T / slices
+                                       # (D-050); 1 = one try of T (phase B). Late default
 
 
 @dataclass
@@ -208,6 +226,9 @@ class ExchangeCfg:
     from_cuopt: bool = False           # arm A9 (D-015): also read cuOpt's own channels (`to_ea_cuopt`, `info_cuopt`):
                                        # its incumbents are injected like the solver's, its incumbent counts in the
                                        # external incumbent; its bound is recorded, not used. Off: never read
+    to_cuopt: bool = False             # arm A10 (D-041, two-way): post the EA's own improvements over cuOpt's incumbent
+                                       # (by post_min_gain) on `to_cuopt`, never an unchanged cuOpt vector; needs
+                                       # from_cuopt (cuOpt's incumbent is the reference). Off: nothing is written
 
 
 @dataclass
@@ -219,6 +240,11 @@ class SeedingCfg:
                                        # LP via the mailbox) | "highs_async" (HiGHS in a worker on the EA's core, after
                                        # t0) | "none". Nothing instance-specific is solved before the shared start.
     lp_time_limit: float = 60.0        # highs_async: LP time limit
+    shortfall_backoff: bool = False    # D-048 R3a: after 3 consecutive shortfall fills admitting 0, skip the fill for
+                                       # 10 generations, then one trial fill (0 again -> skip 10 again). Late default.
+    warm_start: str = ""               # D-044: path to a <role>.sol.json.gz ({name: value}, nonzeros) injected at t0 as
+                                       # one ORIGIN_INJECTED row (src "warm", never repaired; integers rounded, clipped
+                                       # to the bounds); "" = off. In _LATE_DEFAULTS: recorded hashes stand while off
 
 
 @dataclass
@@ -317,6 +343,10 @@ class RepairClockCfg:
     cap_s: float = 10.0                # per-call wall-clock cap (active, after the first feasible): min(cap_s,
     cap_factor: float = 3.0            # cap_factor x the level's median children-call time); "none": cap_s alone
     pin_lp: bool = True                # the one-shot LP batch is always repaired at "none", uncapped
+    warm_post: bool = False            # D-048 R4b: warm-start rows count as feasible members for the clock's phase test
+    no_gain: str = "stay"              # D-048 R4: with no eligible level (no material gains): "stay" at "none" | "descend":
+                                       # after min_gens gain-free post generations jump to the first level below the median
+                                       # steps of self-stopped lanes, then one level down per further min_gens, floor 2^7
 
 
 @dataclass
@@ -336,7 +366,8 @@ class BackoffCfg:
     is inert and is left out of the configuration hash (`EAConfig.hash`)."""
     enabled: bool = False
     mode: str = "active"               # "active" | "shadow" (bookkeeping only) | "forced" (fixed duty, stage 0 only)
-    forced_duty: float = 1.0           # forced mode: the duty held from t0 to the end
+    forced_duty: float = 1.0           # forced mode: the duty held from t0 to the end (hold mode: after the release)
+    hold_s: float = 60.0               # hold mode (D-041): phase H (duty 0) ends at this wall time at the latest
     yield_level: int = 2               # phase Y duty 2^-yield_level (stage-0 rule (a))
     levels: int = 2                    # L: the ladder's floor duty 2^-L (stage-0 rule (b))
     yield_until_s: float = 30.0        # phase Y ends at this wall time since t0 at the latest (stage-0 rule (c))
@@ -379,10 +410,14 @@ class HostCfg:
 
 
 # Fields added after configuration hashes were recorded (runs, D-002): left out of the hash while at these defaults.
-_LATE_DEFAULTS = {"ranks.feas_alt_scale": "none", "exchange.from_cuopt": False,
+_LATE_DEFAULTS = {"ranks.feas_alt_scale": "none", "exchange.from_cuopt": False, "exchange.to_cuopt": False,
+                  "backoff.hold_s": 60.0,
                   "ranks.rank1_mode": "top", "ranks.rank1_size": 0, "ranks.rank1_min_diff": 0,
                   "repair.lp_decode_cold_limit": 10.0, "repair.lp_decode_infeasible": True,
-                  "repair.lp_decode_gate": "none", "repair.lp_decode_nice": 10}
+                  "repair.lp_decode_gate": "none", "repair.lp_decode_nice": 10, "seeding.warm_start": "", "seeding.shortfall_backoff": False, "repair.ls_mem_frac": 0.0, "repair_clock.no_gain": "stay", "ranks.rank1_distinct": "vector", "repair_clock.warm_post": False, "repair.lp_decode_cold": "fixed",
+                  "repair.submip": "off", "repair.submip_time_limit": 20.0, "repair.submip_free_share": 0.1,
+                  "repair.submip_workers": 1, "repair.submip_seed_offset": 0,
+                  "repair.submip_n2_slices": 1}
 
 
 @dataclass
@@ -477,6 +512,7 @@ class EAConfig:
         _check(0.0 <= r.y <= 1.0, "ranks.y in [0, 1]")
         _check(r.elite_basis in ("feasible", "population"), "ranks.elite_basis in feasible|population")
         _check(r.rank1_twins in ("drop", "keep"), "ranks.rank1_twins in drop|keep")
+        _check(r.rank1_distinct in ("vector", "integer_part"), "ranks.rank1_distinct in vector|integer_part")
         _check(r.rank1_mode in ("top", "clearing"), "ranks.rank1_mode in top|clearing")
         _check(r.rank1_size >= 0 and r.rank1_min_diff >= 0, "ranks.rank1_size >= 0 and ranks.rank1_min_diff >= 0")
         _check(r.rank0_select in ("itrea", "violation", "rank_prob"), "ranks.rank0_select in itrea|violation|rank_prob")
@@ -523,8 +559,27 @@ class EAConfig:
         _check(isinstance(rp.lp_decode_infeasible, bool), "repair.lp_decode_infeasible is a bool")
         _check(e.poll_s > 0 and e.inject_k >= 1 and e.inject_band >= 0, "exchange parameters")
         _check(isinstance(e.from_cuopt, bool), "exchange.from_cuopt is a bool")
+        _check(isinstance(e.to_cuopt, bool) and (not e.to_cuopt or e.from_cuopt),
+               "exchange.to_cuopt is a bool and needs exchange.from_cuopt (D-041: cuOpt's incumbent is the reference)")
         _check(0.0 <= sd.random <= 1.0 and 0.0 <= sd.lp_rounding <= 1.0, "seeding shares in [0, 1]")
         _check(sd.lp_source in ("solver", "highs_async", "none"), "seeding.lp_source in solver|highs_async|none")
+        _check(self.repair_clock.no_gain in ("stay", "descend"), "repair_clock.no_gain in stay|descend")
+        _check(self.repair.lp_decode_cold in ("fixed", "escalate"), "repair.lp_decode_cold in fixed|escalate")
+        if isinstance(rp.submip, bool):                   # YAML 1.1 reads a bare on / off (a yaml file, --set) as a
+            rp.submip = "on" if rp.submip else "off"      # bool: normalised before the hash, so both spell one config
+        _check(rp.submip in ("off", "on"), "repair.submip in off|on")
+        _check(isinstance(rp.submip_time_limit, (int, float)) and not isinstance(rp.submip_time_limit, bool)
+               and rp.submip_time_limit > 0, "repair.submip_time_limit > 0")
+        _check(isinstance(rp.submip_free_share, (int, float)) and not isinstance(rp.submip_free_share, bool)
+               and 0 < rp.submip_free_share <= 1, "repair.submip_free_share in (0, 1]")
+        _check(isinstance(rp.submip_workers, int) and not isinstance(rp.submip_workers, bool)
+               and 1 <= rp.submip_workers <= 3, "repair.submip_workers is an integer in [1, 3]")
+        _check(isinstance(rp.submip_seed_offset, int) and not isinstance(rp.submip_seed_offset, bool)
+               and 0 <= rp.submip_seed_offset < 1000, "repair.submip_seed_offset is an integer in [0, 1000)")
+        _check(isinstance(rp.submip_n2_slices, int) and not isinstance(rp.submip_n2_slices, bool)
+               and 1 <= rp.submip_n2_slices <= 4, "repair.submip_n2_slices is an integer in [1, 4]")
+        _check(rp.submip == "off" or not e.from_cuopt,
+               "repair.submip on is A5 only: refused with exchange.from_cuopt (A9: cuOpt holds the EA's spare cores)")
         _check(st.gens >= 1 and 0.0 <= st.immigrant_frac <= 1.0, "stagnation parameters")
         fr = self.frontier
         _check(fr.mode in ("pareto_incumbent", "maxmin"), "frontier.mode in pareto_incumbent|maxmin")
@@ -573,7 +628,8 @@ class EAConfig:
                "repair_clock.enabled needs repair.method fj and repair.objective_mode cutoff_row")
         bo = self.backoff
         _check(isinstance(bo.enabled, bool) and isinstance(bo.assist, bool), "backoff.enabled/assist are bools")
-        _check(bo.mode in ("active", "shadow", "forced"), "backoff.mode in active|shadow|forced")
+        _check(bo.mode in ("active", "shadow", "forced", "hold"), "backoff.mode in active|shadow|forced|hold")
+        _check(bo.hold_s > 0, "backoff.hold_s > 0")
         # yield_level is bounded by the ladder's largest level (3), not by `levels`: stage 0 sets the phase-Y duty and
         # the floor by separate rules (D-018), and a phase-Y duty below the floor (e.g. 1/8 with a floor of 1/4) must
         # stay expressible

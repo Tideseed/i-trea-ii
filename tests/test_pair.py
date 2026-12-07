@@ -317,7 +317,7 @@ def test_a6m_identity_settings_and_lane(toy, tmp_path):
         pair.run_hash(j, opts_for(tmp_path, lane=pair.FULL_LANE, cuopt_threads=3))
     assert not pair.GPU_LANE.fits(pair.ARMS["A6m"]) and pair.FULL_LANE.fits(pair.ARMS["A6m"])
     # appended after A3x, and A6F / A2F (D-021) after it: the canonical order of the earlier arms is unchanged
-    assert pair.ARM_ORDER[pair.ARM_ORDER.index("A3x") + 1:] == ("A6m", "A6F", "A2F")
+    assert pair.ARM_ORDER[pair.ARM_ORDER.index("A3x") + 1:] == ("A6m", "A6F", "A2F", "A10", "A10o")   # D-041 appended
 
 
 def _launch_env_before_a6m(p, base: dict) -> dict:
@@ -929,3 +929,30 @@ def test_cap_void_by_the_busy_sm_median(toy, fake, tmp_path):
     assert rec["gpu_health"]["verdict"] == "ok" and rec["status"] == "void" and rec["void_cause"] == "gpu_cap"
     assert "2200 MHz < 2300 MHz" in rec["void_checks"]["gpu_cap"]
     assert rec["void_info"]["gpu_cap"]["unknown_lock"] is False      # no fan state recorded (snapshots off): unknown
+
+
+def test_plan_a10_two_way_d041(toy, tmp_path):
+    """D-041: A10 = EA guest (nice 10, F's last X925 core) <-> cuOpt on ALL of F (5 threads, as A6F), cuOpt
+    --send --receive offers; A10o identical with --receive inert; no SCIP; ids differ from A9 and A6F."""
+    procs, o, rd = _plan(toy, tmp_path, "A10", config="configs/frozen-v2.yaml", harness="ext")
+    assert set(procs) == {"ea", "cuopt"}
+    cu, ea = procs["cuopt"], procs["ea"]
+    assert cu.cores == [1, 2, 3, 5, 6] and "--cpu-threads" in cu.argv and cu.argv[cu.argv.index("--cpu-threads") + 1] == "5"
+    assert cu.argv[cu.argv.index("--receive") + 1] == "offers" and "--send" in cu.argv
+    assert ea.cores == [6] and "nice" in ea.cmd and ea.cmd[ea.cmd.index("nice") + 2] == "10"
+    cfg, ov = pair.effective_config(job(toy, "A10", config="configs/frozen-v2.yaml"), o)
+    assert cfg.exchange.to_cuopt and cfg.exchange.from_cuopt and not cfg.exchange.to_solver
+    assert cfg.host.cuda_sched == "blocking_sync"
+    assert cfg.backoff.enabled and cfg.backoff.mode == "hold" and cfg.backoff.forced_duty == 0.25
+    po, _, _ = _plan(toy, tmp_path, "A10o", config="configs/frozen-v2.yaml", harness="ext")
+    assert po["cuopt"].argv[po["cuopt"].argv.index("--receive") + 1] == "inert"
+    h = lambda arm: pair.run_hash(dict(job(toy, arm, config="configs/frozen-v2.yaml" if arm != "A6F" else None),
+                                       harness="ext"), o)
+    assert len({h("A10"), h("A10o"), h("A9"), h("A6F")}) == 4
+
+
+def test_receive_needs_the_exchange(toy, tmp_path):
+    spec = pair.ProcSpec("cuopt", "cuopt", exchange=True, receive="offers")
+    off = pair.EAConfig().with_overrides({"exchange.from_cuopt": True})
+    with pytest.raises(pair.RunError, match="to_cuopt"):
+        pair.cuopt_flags(spec, off)

@@ -1,0 +1,48 @@
+{
+ "alone": {
+  "gpu_s": 12.0167,
+  "host_self_s": 12.0156,
+  "host_thread_s": 12.0152,
+  "launches": 238,
+  "wall_s": 12.0178
+ },
+ "beside": {
+  "gpu_s": 11.9796,
+  "host_self_s": 6.2214,
+  "host_thread_s": 6.2209,
+  "launches": 234,
+  "wall_s": 12.002
+ },
+ "clock_khz": 2418000,
+ "competitor": {
+  "cpu_s": 6.225627,
+  "pid": 2199642,
+  "wall_s": 12.00004565808922
+ },
+ "competitor_share": 0.5188,
+ "core": 6,
+ "cuda_sched": {
+  "active": true,
+  "active_at_end": true,
+  "api": "libcuda.so.1:cuDevicePrimaryCtxSetFlags_v2",
+  "device": 0,
+  "flags_active": 0,
+  "flags_at_end": 0,
+  "mode": "auto",
+  "ordinal": 0,
+  "requested": 0,
+  "sched_active": "auto",
+  "sched_at_end": "auto",
+  "state": "read"
+ },
+ "host_self_per_wall": 0.9998,
+ "host_self_per_wall_b": 0.5184,
+ "host_thread_per_wall": 0.9998,
+ "kernel_ms": 50.474,
+ "launch_ms": 50.0,
+ "mode": "auto",
+ "per_gen": 8,
+ "phase_events_block": false,
+ "renice": {},
+ "seconds": 12.0
+}

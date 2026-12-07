@@ -17,7 +17,9 @@ the only place the mapping lives.
     itrea make-jobs SUB …      job files: screen1 | screen2 | e1 | e4 | confirm | smoke | backoff0 | backoff1 |
                                backoff2 | mipfeas-cal | itx-m1 | itx-m2 | itx-m3 | itx-m4 | itx-m5 | itx-r13 (D-021
                                phase 1) | itx-v1 --tier T1..T5 | itx-a0 [--select all|d024|stage1] | itx-m6 | itx-m6a
-                               (D-021 phase 2; itx-a0 --select d024 = D-024 (f)'s 81, the v1 stage-1 25 first) |
+                               (D-021 phase 2; itx-a0 --select d024 = D-024 (f)'s H_cu ∪ W_SCIP unseen, v1's stage-1
+                               first: 71 / 15 on D-035's strata, 81 / 25 on 26.08's = the committed files, never
+                               overwritten without --force; --instances a,b) |
                                r3-diag (C1 diagnosis R3, 22 runs) | c1r-rerun --a9 ld0|ysync-ld0 (D-030, 68 runs)
     itrea screen-candidates …  hard pool: the screening candidates          (itrea.benchmarks.hardset candidates)
     itrea screen-stage2 …      hard pool: the stage-2 list (seed 901)        (itrea.benchmarks.hardset stage2)
@@ -50,6 +52,13 @@ the only place the mapping lives.
                                C1 hint and guard, D-025 amendment 3's harm leg vs A9@r13x (cross-day), D-013 terms vs
                                A6F and A0 and the 10-13 reading beside (tools/c1r_report.py; jobs: itrea make-jobs
                                c1r-rerun --a9 ld0|ysync-ld0)
+    itrea d034-report …        D-034 (frozen-v2 re-read on cuOpt 26.10, sets c1r-ysync-ld0-c2610 / -c2610-s23):
+                               validity (C1's six legs + version, unchanged partners and env.git; job files
+                               sha256-pinned), D-022's hint and guard, the FLOOR (selects outcome (c)), the stage-2
+                               gate ((i) hint, (ii) 26.10's weak set), the four-seed reading with the seeds 2-3
+                               selection check, the § Outcomes row, and beside: D-013 terms, 26.08 -> 26.10 cross-day
+                               (tools/d034_report.py [--revision C] [--due] [--stage1-json F]; jobs: itrea make-jobs
+                               c1r-rerun --a9 ysync-ld0 --cuopt 26.10 [--seeds 2,3])
     itrea gams-trc …           GAMS .trc export of our runs, per run and clock (D-021 R16)
     itrea itx-report …         D-021 (ITX-1): the v1 external analysis (R17–R22, D-019 literal beside); --m6
     itrea exchange up|down|status|flush RUN_ID   the itrea-redis container (D-006)
@@ -97,6 +106,9 @@ COMMANDS: dict[str, tuple[str, tuple[str, ...], str]] = {
                     "validity, four reading rules, what goes to Berk"),
     "c1r-report": ("path:tools/c1r_report.py", (), "D-030: the C1 re-read on the frozen-v2 candidate (set c1r-<a9>) "
                    "— validity, D-022's hint and guard, D-025 amendment 3's harm leg vs A9@r13x, what goes to Berk"),
+    "d034-report": ("path:tools/d034_report.py", (), "D-034: frozen-v2 re-read on cuOpt 26.10 (sets "
+                    "c1r-ysync-ld0-c2610 / -s23) — validity incl. the cuOpt version, D-022's hint and guard, the stage-2 "
+                    "gate, the four-seed reading, what goes to Berk"),
     "gams-trc": ("itrea.analysis.gams_trc", (), "GAMS .trc export of our runs, per run and clock (D-021 R16)"),
     "itx-report": ("itrea.analysis.itx_report", (), "D-021 (ITX-1) v1 analysis: target, minimum, stratified estimates, "
                    "race and A0 secondaries, geo-means, D-019 literal, published rows; --m6 lanes"),

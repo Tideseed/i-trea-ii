@@ -196,7 +196,8 @@ def three_rank_survival(key: np.ndarray, viol: np.ndarray, feasible: np.ndarray,
                         rng: np.random.Generator | None = None, dup: np.ndarray | None = None,
                         ids: np.ndarray | None = None, is_new: np.ndarray | None = None,
                         prev_r1: np.ndarray | None = None, viol_alt: np.ndarray | None = None,
-                        rank1_pick: Callable[[np.ndarray, int], np.ndarray] | None = None) -> Survival:
+                        rank1_pick: Callable[[np.ndarray, int], np.ndarray] | None = None,
+                        int_key: np.ndarray | None = None) -> Survival:
     """Choose at most P survivors and their ranks.
 
     key/viol/feasible: host arrays over the candidate set (key lower is better). dup: True = drop (duplicate vector).
@@ -242,9 +243,12 @@ def three_rank_survival(key: np.ndarray, viol: np.ndarray, feasible: np.ndarray,
             in_r1[r1] = True
     elif F.size and cfg.y > 0:
         cand = F
+        if getattr(cfg, "rank1_distinct", "vector") == "integer_part" and int_key is not None:   # D-048 R7
+            _, firsti = np.unique(np.asarray(int_key)[F], return_index=True)   # best (key, age) per integer assignment
+            cand = F[np.sort(firsti)]
         if cfg.rank1_twins == "drop":
-            _, first = np.unique(key[F], return_index=True)   # F is key-sorted, so `first` keeps the oldest twin
-            cand = F[np.sort(first)]
+            _, first = np.unique(key[cand], return_index=True)   # cand is key-sorted: `first` keeps the oldest twin
+            cand = cand[np.sort(first)]
         basis = min(F.size, P) if cfg.elite_basis == "feasible" else P
         # ratchet: never fewer slots than the previous Rank 1 members still among the candidates, so a member leaves
         # only when n1 better (key, age) feasible candidates precede it — never because #feasible fell

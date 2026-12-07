@@ -115,10 +115,12 @@ WHO = "i-trea-ii (Claude Code)"
 FROZEN_CONFIG = "configs/frozen-e2.yaml"
 E0_FLAG = "configs/e0-calibration.yaml"
 CONFIRM_SPLITS = ("test",)
+PART_A_HARNESS = "ext"                    # D-036 § 4: part A's harness (gaps 0, RMM 24 GB, R12 not applied)
+LABEL_SPLIT = "label"                      # D-036 § 3: weak-set labelling runs on test instances (no EA, no evaluation seed)
 EXT_SPLIT = "ext"                         # D-021's external (ITX-1) v1 runs: the tiers and A0 (`make-jobs itx-v1`, `itx-a0`)
 PREREG_V2_TAG = "prereg-v2"               # D-021 R33: no A9 outcome on an unseen instance before this tag
 FROZEN_V2_CONFIG = "configs/frozen-v2.yaml"   # A9's v1 configuration (the C1 freeze), committed in the prereg-v2 commit
-QUIET_SPLITS = ("test", "screen")         # both local model servers must be stopped (D-002 §1, D-003)
+QUIET_SPLITS = ("test", "screen", "label")   # both local model servers must be stopped (D-002 §1, D-003)
 
 
 def is_quiet(job: dict) -> bool:
@@ -365,13 +367,93 @@ def _order_group(blocks: list[Block], seed: int) -> list[Block]:
 
 
 # ---------------------------------------------------------------------------------------------- freeze check
+def _registered_v2(root: Path, frozen_v2: str, who: str) -> tuple[str, str]:
+    """(prereg-v2 commit, frozen-v2 config hash) after checking that the tag exists, is an ancestor of HEAD, and that
+    `frozen_v2` exists and is byte-identical to the file in the tagged commit (D-021 R33, D-036). GateError otherwise."""
+    if record_env.tag_commit(PREREG_V2_TAG, root) is None or not record_env.is_ancestor(PREREG_V2_TAG, "HEAD", root):
+        raise gates.GateError(f"{who}: D-021 R33 / D-036 seal A9's outcomes on unseen instances until git tag "
+                              f"{PREREG_V2_TAG} exists and is an ancestor of HEAD")
+    fz = Path(root) / frozen_v2
+    if not fz.exists():
+        raise gates.GateError(f"{frozen_v2} does not exist: these jobs run only on the configuration registered with "
+                              f"{PREREG_V2_TAG} (the C1 freeze, committed in the tagged commit)")
+    at_tag = record_env.file_at(PREREG_V2_TAG, frozen_v2, root)
+    if at_tag is None:
+        raise gates.GateError(f"{frozen_v2} is not in the commit tagged {PREREG_V2_TAG}: the configuration must be "
+                              f"registered with the tag")
+    if at_tag != fz.read_bytes():
+        raise gates.GateError(f"{frozen_v2} differs from the file registered at {PREREG_V2_TAG}")
+    return record_env.tag_commit(PREREG_V2_TAG, root), EAConfig.from_yaml(fz).hash()
+
+
+def _check_v2_jobs(jobs: list[dict], fh: str, kind: str, frozen_v2: str, hint: str = "") -> None:
+    """Every EA job hashes to the registered frozen-v2 configuration; no job carries overrides or an ablation."""
+    for j in jobs:
+        if pair.arm_spec(j).has_ea:
+            h = pair.base_config_hash(j)
+            if h != fh:
+                raise gates.GateError(f"{kind} {pair.stem(j['instance'])} {pair.arm_label(j)}: config hash {h} "
+                                      f"!= {PREREG_V2_TAG}'s {fh}{hint}")
+        if j.get("overrides") or j.get("ablation"):
+            raise gates.GateError(f"{kind} {pair.stem(j['instance'])} {pair.arm_label(j)} carries overrides "
+                                  f"or an ablation ({j.get('overrides') or j.get('ablation')}); v1 runs the "
+                                  f"registered configuration only")
+
+
+PART_A_CUOPT, PART_A_SEEDS, PART_A_BUDGET = "26.10", (1000, 1001), 300.0   # D-036 § 3-4, D-019 (v1 on 26.10)
+POOL_FILE = "datasets/hard_pool.csv"
+LOOK1_VERDICT = "datasets/look1_verdict.json"          # written by the part-A reader; look 2 needs it
+REFERENCE_FILE = "datasets/reference.csv"              # D-039 § 1: frozen and committed before any part-A run
+
+
+def _check_part_a_jobs(test: list[dict], root: Path) -> None:
+    """Fable 5.2 review S4: every test job is part A as registered — harness `ext`, cuOpt 26.10, seed 1000 / 1001,
+    T = 300 s, an instance on the TEST side of the frozen pool; an instance outside look 1 only after look 1's verdict
+    file exists (D-036 § 3: look 2 runs only by the enlargement rule)."""
+    import pandas as pd
+
+    pf = Path(root) / POOL_FILE
+    if not pf.exists():
+        raise gates.GateError(f"{POOL_FILE} does not exist: test jobs need the frozen pool")
+    df = pd.read_csv(pf)
+    tst = df[df["side"] == "test"]
+    names = set(tst["instance"].astype(str))
+    rf = Path(root) / REFERENCE_FILE             # D-039 § 1 (Fable 5.2 reader review M4): references before part A
+    if not rf.exists():
+        raise gates.GateError(f"{REFERENCE_FILE} does not exist: freeze it (tools/part_a_references.py) and commit "
+                              f"it before any part-A run (D-039 § 1)")
+    if record_env.file_at("HEAD", REFERENCE_FILE, root) != rf.read_bytes():
+        raise gates.GateError(f"{REFERENCE_FILE} is not committed as it is on disk (D-039 § 1)")
+    covered = set(pd.read_csv(rf)["instance"].astype(str))
+    if names - covered:
+        raise gates.GateError(f"{REFERENCE_FILE} has no reference for {sorted(names - covered)[:5]}")
+    look1 = set(tst.loc[tst["look1"].astype(bool), "instance"].astype(str)) if "look1" in tst.columns else set()
+    verdict = (Path(root) / LOOK1_VERDICT).exists()
+    for j in test:
+        who = f"test job {pair.stem(j['instance'])} {pair.arm_label(j)}"
+        if j.get("harness") != PART_A_HARNESS:
+            raise gates.GateError(f"{who}: harness {j.get('harness')!r}; part A runs {PART_A_HARNESS!r} (D-036 § 4)")
+        if str(j.get("cuopt")) != PART_A_CUOPT:
+            raise gates.GateError(f"{who}: cuopt {j.get('cuopt')!r}; v1 runs cuOpt {PART_A_CUOPT}")
+        if int(j["seed"]) not in PART_A_SEEDS or float(j["budget"]) != PART_A_BUDGET:
+            raise gates.GateError(f"{who}: seed {j['seed']} / budget {j['budget']}; part A is seeds {PART_A_SEEDS} "
+                                  f"at {PART_A_BUDGET:g} s")
+        n = str(j.get("name") or pair.stem(j["instance"]))
+        if n not in names:
+            raise gates.GateError(f"{who}: {n} is not a test instance of {POOL_FILE}")
+        if n not in look1 and not verdict:
+            raise gates.GateError(f"{who}: {n} is outside look 1 and {LOOK1_VERDICT} does not exist (look 2 runs "
+                                  f"only after look 1's reading, D-036 § 3)")
+
+
 def check_frozen(jobs: list[dict], allow_unfrozen: bool = False, root: Path | None = None,
                  frozen: str = FROZEN_CONFIG, frozen_v2: str = FROZEN_V2_CONFIG) -> dict:
     """D-002 §1 / §1.8. `prereg-v1` (an ancestor of HEAD) precedes the first timed run on any candidate instance:
     test-split jobs, screening jobs and any job whose instance is a screening candidate need it, never bypassed;
     other non-toy jobs need it unless allow_unfrozen. Test and screening jobs also need a clean, committed tree under
-    src/ and configs/; test jobs need the frozen configuration and no job-level overrides beyond a named ablation file
-    (committed with the tag). Toy smoke jobs (outside data/, not named like a candidate) need nothing. D-021 R33:
+    src/ and configs/; test (confirmatory, part A) jobs need, since D-036, `prereg-v2` as an ancestor of HEAD and
+    `configs/frozen-v2.yaml` as registered at it (every EA job hashes to it; no overrides or ablation; E4's frozen-e2 no
+    longer applies — `frozen` is kept only for callers that pass it). Toy smoke jobs (outside data/, not named like a candidate) need nothing. D-021 R33:
     external jobs (split "ext") of an arm with the EA (A9) need the tag `prereg-v2` as an ancestor of HEAD — before it,
     no A9 outcome on an unseen instance is run (A0 and A6F's external jobs need only prereg-v1) — AND the configuration
     registered with it: `configs/frozen-v2.yaml` (the C1 freeze) must exist, be byte-identical to the file in the
@@ -389,7 +471,7 @@ def check_frozen(jobs: list[dict], allow_unfrozen: bool = False, root: Path | No
              and not (j.get("split") == "smoke" and make_jobs.is_toy(j, names, roots))]
     out: dict = dict(test_jobs=len(test), screen_jobs=len(screen), candidate_jobs=len(cand), other_jobs=len(other),
                      toy_jobs=len(toy))
-    always = bool(test or screen or cand)
+    always = bool(test or screen or cand or any(j.get("split") == LABEL_SPLIT for j in jobs))
     need_prereg = always or (bool(other) and not allow_unfrozen)
     if need_prereg:
         if record_env.tag_commit(record_env.PREREG_TAG, root) is None:
@@ -404,52 +486,34 @@ def check_frozen(jobs: list[dict], allow_unfrozen: bool = False, root: Path | No
     ext_ea = [j for j in ext if pair.arm_spec(j).has_ea]
     out["ext_jobs"] = len(ext)
     if ext_ea:                    # D-021 R33 (sealing): A9's external runs only after prereg-v2 is tagged
-        if record_env.tag_commit(PREREG_V2_TAG, root) is None or \
-                not record_env.is_ancestor(PREREG_V2_TAG, "HEAD", root):
-            raise gates.GateError(f"{len(ext_ea)} external (split {EXT_SPLIT!r}) job(s) run the EA "
-                                  f"({sorted({pair.arm_label(j) for j in ext_ea})}): D-021 R33 seals A9's outcomes on "
-                                  f"the unseen instances until git tag {PREREG_V2_TAG} exists and is an ancestor of HEAD")
-        out["prereg_v2"] = record_env.tag_commit(PREREG_V2_TAG, root)
-        # ... and only on the configuration registered with the tag (the C1 freeze), never on a development default
-        fz = Path(root) / frozen_v2
-        if not fz.exists():
-            raise gates.GateError(f"{frozen_v2} does not exist: external EA jobs run only on the configuration "
-                                  f"registered with {PREREG_V2_TAG} (the C1 freeze, committed in the tagged commit)")
-        at_tag = record_env.file_at(PREREG_V2_TAG, frozen_v2, root)
-        if at_tag is None:
-            raise gates.GateError(f"{frozen_v2} is not in the commit tagged {PREREG_V2_TAG}: the configuration must be "
-                                  f"registered with the tag")
-        if at_tag != fz.read_bytes():
-            raise gates.GateError(f"{frozen_v2} differs from the file registered at {PREREG_V2_TAG}")
-        fh = EAConfig.from_yaml(fz).hash()
-        for j in ext_ea:
-            h = pair.base_config_hash(j)
-            if h != fh:
-                raise gates.GateError(f"external job {pair.stem(j['instance'])} {pair.arm_label(j)}: config hash {h} "
-                                      f"!= {PREREG_V2_TAG}'s {fh} ({frozen_v2}; write the tiers with "
-                                      f"`make-jobs itx-v1`, whose A9 default is that file)")
-            if j.get("overrides") or j.get("ablation"):
-                raise gates.GateError(f"external job {pair.stem(j['instance'])} {pair.arm_label(j)} carries overrides "
-                                      f"or an ablation ({j.get('overrides') or j.get('ablation')}); v1 runs the "
-                                      f"registered configuration only")
+        out["prereg_v2"], fh = _registered_v2(root, frozen_v2, f"{len(ext_ea)} external (split {EXT_SPLIT!r}) job(s) "
+                                              f"run the EA ({sorted({pair.arm_label(j) for j in ext_ea})})")
+        _check_v2_jobs(ext_ea, fh, "external job", frozen_v2,
+                       f" ({frozen_v2}; write the tiers with `make-jobs itx-v1`, whose A9 default is that file)")
         out["frozen_v2_hash"] = fh
-    if test or screen or ext:
+    label = [j for j in jobs if j.get("split") == LABEL_SPLIT]
+    out["label_jobs"] = len(label)
+    if label:                      # D-036 § 3: labels only from solver-alone arms, never on an evaluation seed
+        bad = sorted({pair.arm_label(j) for j in label if pair.arm_spec(j).has_ea})
+        if bad:
+            raise gates.GateError(f"label (split {LABEL_SPLIT!r}) jobs run the EA ({bad}): weak-set labels come from "
+                                  f"a solver alone (D-036 § 3)")
+        seeds = sorted({int(j["seed"]) for j in label} & {1000, 1001})
+        if seeds:
+            raise gates.GateError(f"label jobs on evaluation seed(s) {seeds}: labels use a non-evaluation seed "
+                                  f"(D-036 § 3)")
+        if any(j.get("config") or j.get("overrides") for j in label):
+            raise gates.GateError("label jobs carry a configuration or overrides: they run a solver's defaults")
+    if test or screen or ext or label:
         dirty = record_env.dirty_paths(root=root)
         if dirty is None or dirty:
-            kind = "test" if test else "screening" if screen else "external (split ext)"
+            kind = ("test" if test else "screening" if screen else "external (split ext)" if ext
+                    else f"label (split {LABEL_SPLIT})")
             raise gates.GateError(f"{kind} jobs need a clean, committed tree under src/ and configs/ (dirty: {dirty})")
-    if test:
-        fz = Path(root) / frozen
-        if not fz.exists():
-            raise gates.GateError(f"{frozen} does not exist: E4 has not frozen a configuration")
-        fh = EAConfig.from_yaml(fz).hash()
-        for j in test:
-            h = pair.base_config_hash(j)
-            if h != fh:
-                raise gates.GateError(f"test job {pair.stem(j['instance'])} {j['arm']}: config hash {h} != frozen {fh}")
-            if j.get("overrides"):
-                raise gates.GateError(f"test job {pair.stem(j['instance'])} {j['arm']} carries free overrides "
-                                      f"{j['overrides']}; ablations go by name (configs/ablations/<name>.yaml)")
+    if test:                       # D-036 (prereg-v2 part A): the confirmatory runs use the C1 freeze, not E4's
+        out["prereg_v2"], fh = _registered_v2(root, frozen_v2, f"{len(test)} test (confirmatory) job(s)")
+        _check_v2_jobs(test, fh, "test job", frozen_v2)
+        _check_part_a_jobs(test, root)
         out["frozen_hash"] = fh
     return out
 
@@ -465,6 +529,59 @@ def check_layout(jobs: list[dict], layout: str) -> None:
     if layout != "full" and full:
         raise PoolError(f"{full} run only under --layout full (D-020: cuOpt as GAMS ran it, on all 20 cores), not "
                         f"--layout {layout}")
+
+
+def installed_cuopt(python: str) -> str | None:
+    """The cuOpt version installed for interpreter `python` (dist metadata of cuopt-cu13, or cuopt-cu12; no import, no
+    CUDA context). This interpreter's own when `python` is its venv path — compared as paths, never resolved: every venv's
+    python links to the same system binary — else asked in a subprocess. None when none is installed; GateError when the
+    interpreter cannot be asked."""
+    from itrea.solvers.cuopt_run import installed_metadata_version
+    if os.path.abspath(python) == os.path.abspath(sys.executable):
+        return installed_metadata_version()
+    import subprocess
+    probe = ("import importlib.metadata as m\nfor d in ('cuopt-cu13', 'cuopt-cu12'):\n    try:\n"
+             "        print(m.version(d)); break\n    except m.PackageNotFoundError:\n        pass\n")
+    try:
+        out = subprocess.run([python, "-I", "-c", probe], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise gates.GateError(f"cannot ask {python} for its cuOpt version: {e}") from None
+    if out.returncode != 0:
+        raise gates.GateError(f"{python}: cuOpt version probe exited {out.returncode}: {out.stderr.strip()[-300:]}")
+    return out.stdout.strip() or None
+
+
+LEGACY_CUOPT = "26.08"     # every cuOpt job written before D-034 (no `cuopt` field) ran on cuOpt 26.08
+
+
+def check_cuopt_version(jobs: list[dict], po: pair.PairOptions) -> None:
+    """D-034: every job with a cuOpt process runs only on its cuOpt version — the job's `cuopt` field (YY.MM), or
+    LEGACY_CUOPT for a job written before D-034 — as a release (no nightly). Run ids carry the version only in the
+    variant, never the installed one, so a mismatch would be mislabelled for good. Toy smoke jobs are exempt."""
+    import re
+    from itrea.experiments import make_jobs             # lazy: make_jobs imports this module
+    from itrea.solvers.cuopt_run import expected_release
+    names, roots = make_jobs.candidate_names(), make_jobs.data_roots()
+    want = set()
+    for j in jobs:
+        if not any(p.kind == "cuopt" for p in pair.arm_spec(j).procs):
+            continue
+        if j.get("split") == "smoke" and make_jobs.is_toy(j, names, roots):
+            continue
+        v = str(j.get("cuopt") or LEGACY_CUOPT)
+        if not re.fullmatch(r"\d\d\.\d\d", v):
+            raise gates.GateError(f"job {j.get('name')} {j.get('arm')}: cuopt {v!r} is not of the form YY.MM")
+        want.add(v)
+    if not want:
+        return
+    if len(want) > 1:
+        raise gates.GateError(f"one cuOpt version per pool: the jobs ask for {sorted(want)}")
+    py = po.cuopt_python or po.python
+    have = installed_cuopt(py)
+    (v,) = want
+    if have is None or not expected_release(have, v):
+        raise gates.GateError(f"the jobs need the cuOpt {v} release; {py} has {have or 'none'} (D-034: run the pool "
+                              f"with the interpreter of a cuOpt {v} environment)")
 
 
 def check_a6m_memory(jobs: list[dict], po: pair.PairOptions) -> None:
@@ -501,10 +618,11 @@ def check_registered_harness(jobs: list[dict], po: pair.PairOptions) -> None:
         js = [j for j in jobs if j.get("split") == split]
         if not js:
             continue
-        hz = sorted({pair.arm_label(j) for j in js if j.get("harness") is not None})
-        if hz:      # D-021's job-level harness is a prereg-v2 item: not registered under prereg-v1
-            raise gates.GateError(f"{split} jobs run without a job-level harness until prereg-v2 registers it "
-                                  f"(D-021); {hz} carry one")
+        ok = PART_A_HARNESS if split in CONFIRM_SPLITS else None   # D-036 § 4 registers part A's harness
+        hz = sorted({pair.arm_label(j) for j in js if j.get("harness") not in (None, ok)})
+        if hz:      # D-021's job-level harness is a prereg-v2 item: part A's (`ext`) only, after the tag
+            raise gates.GateError(f"{split} jobs run without a job-level harness, or (test, after prereg-v2) only "
+                                  f"with D-036 § 4's {PART_A_HARNESS!r}; {hz} carry another")
         bad = {k: getattr(po, k) for k in fields if getattr(po, k) != getattr(d, k)}
         if bad:
             raise gates.GateError(f"{split} jobs run with the registered harness settings only; changed: {bad}")
@@ -705,6 +823,7 @@ class Pool:
         self.freeze = check_frozen(self.jobs, o.allow_unfrozen, o.root)
         check_registered_harness(self.jobs, po)
         check_a6m_memory(self.jobs, po)
+        check_cuopt_version(self.jobs, po)
         if full:
             check_full_options(po)
         if not (gates.THERMAL_RESUME_C < o.pause_c <= gates.THERMAL_PAUSE_C):
@@ -1336,7 +1455,7 @@ class Pool:
                 print("fan governor: not checked (--no-governor)")
             try:                                  # read-only: the same refusals a real start would meet
                 self.preflight()
-                print("preflight: passes (lease, serving, freeze, harness)")
+                print("preflight: passes (lease, serving, freeze, harness, cuOpt version)")
             except (gates.GateError, PoolError, pair.RunError) as e:
                 print(f"preflight: would refuse: {e}")
             return 0

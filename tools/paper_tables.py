@@ -347,14 +347,19 @@ def calib_data(inp: dict) -> dict:
             "mipfeas": {"completed": 30}, "itx-m6": {"completed": 17}, "itx-m6a": {"completed": 3}}
     if counts != want:
         raise SystemExit(f"harness run counts changed: {counts}")
+    # M3's list and the unseen / decision-set sizes the text quotes (218 -> 215) come from the current strata table
+    # (D-035 left them unchanged); D-021's H_cu sizes (65 / 64, cuOpt 26.08) are checked on the kept 26.08 table
+    # datasets/mipfeas_strata_2608.csv, since D-035 moved datasets/mipfeas_strata.csv's H_cu to cuOpt 26.10 (31 / 31)
     st = pd.read_csv(DATASETS / "mipfeas_strata.csv")
     nofit = sorted(st.loc[st["does_not_fit"].astype(bool), "name"])
     unseen = st["unseen"].astype(bool)
-    hcu = st["H_cu"].astype(bool)
     fit = ~st["does_not_fit"].astype(bool)
-    if (nofit, int(unseen.sum()), int((unseen & fit).sum()), int((unseen & hcu).sum()),
-            int((unseen & hcu & fit).sum())) != (["eilA101-2", "nw04", "supportcase6"], 218, 215, 65, 64):
+    if (nofit, int(unseen.sum()), int((unseen & fit).sum())) != (["eilA101-2", "nw04", "supportcase6"], 218, 215):
         raise SystemExit("M3 list or decision-set sizes changed")
+    st8 = pd.read_csv(DATASETS / "mipfeas_strata_2608.csv")
+    un8, fit8, hcu8 = (st8["unseen"].astype(bool), ~st8["does_not_fit"].astype(bool), st8["H_cu"].astype(bool))
+    if (int((un8 & hcu8).sum()), int((un8 & hcu8 & fit8).sum())) != (65, 64):
+        raise SystemExit("D-021's 26.08 H_cu sizes changed (datasets/mipfeas_strata_2608.csv)")
     return dict(m4=m4, m6=m6, m4_rej=m4_rej)
 
 
@@ -371,7 +376,8 @@ def list_calib(c: dict) -> str:
         # source: same note, § M2 and Verdict (R23: p95 <= 85 C, no 5-s sample >= 90 C, no clock cap, SM >= 2,350 MHz)
         "\\textbf{M2 soak} (4 runs of 600\\,s on $F$): steady-state p95 66--73\\,$^{\\circ}$C, maximum 76\\,$^{\\circ}$C, "
         "no sample $\\ge$ 90\\,$^{\\circ}$C, no clock cap, busy SM clock 2,392\\,MHz. Passed; $F$ accepted.",
-        # source: same note, § M3; the list and the set sizes are checked against datasets/mipfeas_strata.csv
+        # source: same note, § M3; the list and 218 -> 215 are checked against datasets/mipfeas_strata.csv (D-021's
+        # 26.08 H_cu sizes against datasets/mipfeas_strata_2608.csv)
         "\\textbf{M3 memory} (8 instances, cuOpt alone at 40-GiB caps, 600\\,s): \\texttt{eilA101-2} and \\texttt{nw04} "
         "(cap hits) and \\texttt{supportcase6} (peak $>$ 0.8 $\\times$ 24\\,GiB) do not fit $F$; the unseen test "
         "set goes from 218 to 215 instances.",
@@ -454,6 +460,8 @@ def harness_label(h: str) -> str:
 def chrom_data(inp: dict) -> list[dict]:
     runs = inp["runs"]
     c = runs[(runs["instance"] == CHROM) & runs["arm"].astype(str).str.match(r"^(A2|A6|A6F|A9)(@|$)")]
+    # the table is cuOpt 26.08's (D-035 keeps it); D-034's cuOpt 26.10 sets (`-c2610`) are other rows, left out
+    c = c[~c["set"].astype(str).str.contains("c2610")]
     c = c[(c["budget"] == T) & ~c["synthetic"].fillna(False).astype(bool) & ~c["block_void"].fillna(False).astype(bool)]
     if set(c["status"]) != {"completed"} or c["cuopt_t_first"].isna().any() or not c["cuopt_t_first_event"].all():
         raise SystemExit("chromaticindex: a cuOpt run failed or found no incumbent")
@@ -628,10 +636,10 @@ def d031_data(inp: dict, c1: dict) -> dict:
     crash2, comp21_s3 = float(cp.loc[2, "pt"]), float(cp.loc[3, "pt"])
     agree("comp21 A6F s2 (kept, truncated)", crash2, keep["d031"]["runs"][f"{COMP21} {C1R_A6F} s2"]["pt"])
     # per-instance seed means, recomputed from the run table: four seeds over both sets, and seeds 2-3 alone
-    m4, _ = seed_means(runs, (C1R_SET, D031_SET), (C1R_A9, C1R_A6F), dev17, seeds=SEEDS4)
-    m23, _ = seed_means(runs, (D031_SET,), (C1R_A9, C1R_A6F), dev17, seeds=SEEDS23)
+    m4r, _ = seed_means(runs, (C1R_SET, D031_SET), (C1R_A9, C1R_A6F), dev17, seeds=SEEDS4)
+    m23r, _ = seed_means(runs, (D031_SET,), (C1R_A9, C1R_A6F), dev17, seeds=SEEDS23)
     drift = []
-    for lab, m, ru in (("four", m4, four), ("seeds 2-3", m23, s23)):
+    for lab, m, ru in (("four", m4r, four), ("seeds 2-3", m23r, s23)):
         for i in dev17:
             want = ru["table"][i]
             for k, got in (("p_a6f", m[(C1R_A6F, i)]), ("p_a9", m[(C1R_A9, i)]),
@@ -640,6 +648,14 @@ def d031_data(inp: dict, c1: dict) -> dict:
                     drift.append((f"{lab} {k} {i}", got, want[k]))     # provisional reference, as in c1_data
                 else:
                     agree(f"D-031 {lab} {k} {i}", got, want[k])
+    # Aggregates are checked from the SAVED per-instance values (as c1_data does for D-030), which the loop above has
+    # just checked against the run table: all instances at 1e-9 except ca__Scenario400_reserves_1, whose reference is
+    # provisional (best of study) and is re-scored by every later build-runs (drift, reported in the summary).
+    # Recomputing the means from the run table made the four-seed hint mean A9 differ from the saved 10-16 reading by
+    # 2.8e-5 (ca's drift 3.0e-4 over 11 instances) and stopped --check there (2026-11-12, T1a).
+    m4 = {(a, i): four["table"][i][k] for i in dev17 for a, k in ((C1R_A9, "p_a9"), (C1R_A6F, "p_a6f"))}
+    m23 = {(a, i): s23["table"][i][k] for i in dev17 for a, k in ((C1R_A9, "p_a9"), (C1R_A6F, "p_a6f"))}
+    for lab, m, ru in (("four", m4, four), ("seeds 2-3", m23, s23)):
         ma9 = float(np.mean([m[(C1R_A9, i)] for i in FIXED11]))
         ma6 = float(np.mean([m[(C1R_A6F, i)] for i in FIXED11]))
         agree(f"D-031 {lab} hint mean A9", ma9, ru["hint"]["mean_P_a9"])

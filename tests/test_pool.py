@@ -153,16 +153,52 @@ def test_freeze_check_refuses_without_prereg_tag(repo):
 
 
 def test_freeze_check_with_tag(repo):
+    """D-036: test (part A) jobs need prereg-v1 AND prereg-v2, on configs/frozen-v2.yaml as registered at the tag."""
     _git(repo, "tag", "prereg-v1")
-    out = pool.check_frozen([_tjob(repo), _tjob(repo, split="tuning", config="other.yaml")], root=repo)
-    assert out["frozen_hash"] == EAConfig().hash() and out["prereg"]
+    (repo / "configs" / "frozen-v2.yaml").write_text((repo / "configs" / "frozen-e2.yaml").read_text())
+    (repo / "datasets").mkdir()
+    (repo / "datasets" / "hard_pool.csv").write_text("instance,side,look1\ni0,test,True\ni1,test,False\nt0,tuning,False\n")
+    (repo / "datasets" / "reference.csv").write_text("instance,reference\ni0,1.0\ni1,2.0\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "frozen-v2")
+    v2 = lambda **kw: {**_tjob(repo, config="frozen-v2.yaml"), "harness": "ext", "cuopt": "26.10", **kw}
+    with pytest.raises(gates.GateError, match="prereg-v2"):
+        pool.check_frozen([v2()], root=repo)
+    _git(repo, "tag", "prereg-v2")
+    out = pool.check_frozen([v2(), _tjob(repo, split="tuning", config="other.yaml")], root=repo)
+    assert out["frozen_hash"] == EAConfig().hash() and out["prereg"] and out["prereg_v2"]
     with pytest.raises(gates.GateError, match="config hash"):
         pool.check_frozen([_tjob(repo, config="other.yaml")], root=repo)
-    with pytest.raises(gates.GateError, match="free overrides"):
-        pool.check_frozen([_tjob(repo, overrides={"ranks.x": 0.0})], root=repo)
+    with pytest.raises(gates.GateError, match="overrides"):
+        pool.check_frozen([v2(overrides={"ranks.x": 0.0})], root=repo)
+    # Fable 5.2 review S4: part A's registered shape only
+    for bad, msg in ((dict(harness=None), "harness"), (dict(cuopt="26.08"), "cuopt"), (dict(seed=1002), "seed"),
+                     (dict(budget=600), "budget"), (dict(instance="/x/zz.mps"), "not a test instance"),
+                     (dict(instance="/x/i1.mps"), "outside look 1")):
+        with pytest.raises(gates.GateError, match=msg):
+            pool.check_frozen([v2(**bad)], root=repo)
+    (repo / "datasets" / "look1_verdict.json").write_text("{}")
+    pool.check_frozen([v2(instance="/x/i1.mps")], root=repo)                         # look 2 after the verdict
+    (repo / "datasets" / "look1_verdict.json").unlink()
+    # D-039 § 1: the reference file must exist, be committed as on disk, and cover the test instances
+    (repo / "datasets" / "reference.csv").write_text("instance,reference\ni0,1.0\n")
+    with pytest.raises(gates.GateError, match="not committed"):
+        pool.check_frozen([v2()], root=repo)
+    _git(repo, "commit", "-q", "-am", "reference without i1")
+    with pytest.raises(gates.GateError, match="no reference for"):
+        pool.check_frozen([v2()], root=repo)
+    (repo / "datasets" / "reference.csv").unlink()
+    with pytest.raises(gates.GateError, match="does not exist"):
+        pool.check_frozen([v2()], root=repo)
+    (repo / "configs" / "frozen-v2.yaml").write_text("changed: 1\n")              # committed, but not the tagged file
+    _git(repo, "commit", "-q", "-am", "edit frozen-v2")
+    with pytest.raises(gates.GateError, match="differs"):
+        pool.check_frozen([v2()], root=repo)
+    _git(repo, "checkout", "-q", "prereg-v2", "--", "configs/frozen-v2.yaml")
+    _git(repo, "commit", "-q", "-am", "restore frozen-v2")
     (repo / "src" / "x.py").write_text("x = 2\n")                                    # uncommitted change
     with pytest.raises(gates.GateError, match="clean"):
-        pool.check_frozen([_tjob(repo)], root=repo)
+        pool.check_frozen([v2()], root=repo)
 
 
 def test_freeze_check_tag_must_be_an_ancestor(repo):
@@ -247,10 +283,15 @@ def test_block_priority_groups():
 
 
 def test_freeze_check_needs_frozen_file(repo):
-    _git(repo, "rm", "-q", "configs/frozen-e2.yaml")
-    _git(repo, "commit", "-q", "-m", "drop")
+    """D-036: a test job without configs/frozen-v2.yaml (removed after the tag) is refused."""
+    (repo / "configs" / "frozen-v2.yaml").write_text((repo / "configs" / "frozen-e2.yaml").read_text())
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "frozen-v2")
     _git(repo, "tag", "prereg-v1")
-    with pytest.raises(gates.GateError, match="frozen-e2.yaml does not exist"):
+    _git(repo, "tag", "prereg-v2")
+    _git(repo, "rm", "-q", "configs/frozen-v2.yaml")
+    _git(repo, "commit", "-q", "-m", "drop")
+    with pytest.raises(gates.GateError, match="frozen-v2.yaml does not exist"):
         pool.check_frozen([_tjob(repo, config="other.yaml")], root=repo)
 
 
@@ -749,9 +790,16 @@ def test_harness_refusals_and_dry_run_arithmetic(env, capsys):
     with pytest.raises(pool.PoolError, match="unknown harness"):
         pool.make_blocks(bad)
     test = _jobs(insts[:1], ["A6F"], split="test")
-    test[0]["harness"] = "ext"
+    test[0]["harness"] = "ext"                      # D-036 § 4: part A's registered harness (prereg-v2 checks the tag)
+    pool.check_registered_harness(test, pair.PairOptions())
+    test[0]["harness"] = "itx1"                     # any other harness on a test job is refused
     with pytest.raises(gates.GateError, match="prereg-v2"):
         pool.check_registered_harness(test, pair.PairOptions())
+    scr = _jobs(insts[:1], ["SCREEN"], split="screen") if "SCREEN" in pair.ARMS else []
+    if scr:
+        scr[0]["harness"] = "ext"                   # screening jobs still carry none
+        with pytest.raises(gates.GateError, match="job-level harness"):
+            pool.check_registered_harness(scr, pair.PairOptions())
     jobs = _jobs(insts[:1], ["A6F", "A9"])
     for j in jobs:
         j["harness"] = "ext"
@@ -851,3 +899,78 @@ def test_harness_jobs_are_quiet(env, monkeypatch):
     run_pair, calls = _fake_run_pair(tmp_path, lambda i, j: ("completed", None, None))
     monkeypatch.setattr(pair, "run_pair", run_pair)
     assert pool.Pool(jobs, popts(tmp_path, fake)).run() == 0 and len(seen) >= 3      # preflight + each of 2 runs
+
+
+def test_check_cuopt_version_refuses_a_mismatched_interpreter(monkeypatch):
+    """D-034: jobs carrying `cuopt` run only on that installed version; jobs without it, or without a cuOpt process,
+    are not checked; two versions in one pool are refused."""
+    from itrea.experiments import make_jobs as mj
+    jobs = mj.c1_rerun("ysync-ld0", cuopt="26.10")
+    po = pair.PairOptions()
+    monkeypatch.setattr(pool, "installed_cuopt", lambda py: "26.08.0")
+    with pytest.raises(gates.GateError, match="need the cuOpt 26.10 release"):
+        pool.check_cuopt_version(jobs, po)
+    pool.check_cuopt_version(mj.c1_rerun("ysync-ld0"), po)          # D-030's jobs: no field = LEGACY_CUOPT 26.08
+    monkeypatch.setattr(pool, "installed_cuopt", lambda py: "26.10.0a294.post261013051018")
+    with pytest.raises(gates.GateError, match="release"):                    # a nightly is not the release
+        pool.check_cuopt_version(jobs, po)
+    monkeypatch.setattr(pool, "installed_cuopt", lambda py: "26.10.0")
+    pool.check_cuopt_version(jobs, po)
+    with pytest.raises(gates.GateError, match="need the cuOpt 26.08 release"):    # phase-1 jobs on 26.10: refused
+        pool.check_cuopt_version(mj.c1_rerun("ysync-ld0"), po)
+    with pytest.raises(gates.GateError, match="one cuOpt version per pool"):
+        pool.check_cuopt_version(jobs + [dict(jobs[0], cuopt="26.08")], po)
+    with pytest.raises(gates.GateError, match="YY.MM"):
+        pool.check_cuopt_version([dict(jobs[0], cuopt="2610")], po)
+    toy = mj.smoke(["/tmp/itrea-toy-test/knap.mps"], ("A6F", "A9"))               # toy smoke: exempt
+    pool.check_cuopt_version(toy, po)
+    monkeypatch.setattr(pool, "installed_cuopt", lambda py: None)
+    with pytest.raises(gates.GateError, match="has none"):
+        pool.check_cuopt_version(jobs, po)
+
+
+def test_installed_cuopt_reads_another_interpreter_without_importing():
+    import importlib.metadata as m
+    try:
+        mine = m.version("cuopt-cu13")
+    except m.PackageNotFoundError:
+        mine = None
+    assert pool.installed_cuopt(sys.executable) == mine
+
+
+def test_installed_cuopt_compares_venv_paths_not_resolved_binaries(tmp_path):
+    """Review 2026-10-30: every venv's python links to the same system binary, so a resolved-path comparison answered
+    with the caller's own version for any venv. A wrapper interpreter must be asked in a subprocess."""
+    wrapper = tmp_path / "python"
+    wrapper.write_text("#!/bin/sh\necho 99.01.0\n")
+    wrapper.chmod(0o755)
+    assert pool.installed_cuopt(str(wrapper)) == "99.01.0"
+    bad = tmp_path / "broken"
+    bad.write_text("#!/bin/sh\nexit 3\n")
+    bad.chmod(0o755)
+    with pytest.raises(gates.GateError, match="exited 3"):
+        pool.installed_cuopt(str(bad))
+    with pytest.raises(gates.GateError, match="cannot ask"):
+        pool.installed_cuopt(str(tmp_path / "missing"))
+
+
+def test_freeze_check_label_split(repo):
+    """D-036 § 3: weak-set label jobs need prereg-v1 (never bypassed) and a clean tree; solver-alone arms only, no
+    evaluation seed, no configuration — and not E4's frozen-e2 (the confirmatory gate)."""
+    lab = dict(instance="/x/i0.mps", set="w-cuopt", arm="A6F", seed=902, budget=300, split="label")
+    with pytest.raises(gates.GateError, match="prereg-v1"):
+        pool.check_frozen([lab], allow_unfrozen=True, root=repo)
+    _git(repo, "tag", "prereg-v1")
+    (repo / "configs" / "frozen-e2.yaml").unlink()
+    _git(repo, "commit", "-q", "-am", "no frozen-e2")
+    out = pool.check_frozen([lab], root=repo)
+    assert out["label_jobs"] == 1
+    with pytest.raises(gates.GateError, match="EA"):
+        pool.check_frozen([dict(lab, arm="A9", config=str(repo / "configs" / "other.yaml"))], root=repo)
+    with pytest.raises(gates.GateError, match="evaluation seed"):
+        pool.check_frozen([dict(lab, seed=1000)], root=repo)
+    with pytest.raises(gates.GateError, match="configuration or overrides"):
+        pool.check_frozen([dict(lab, overrides={"x": 1})], root=repo)
+    (repo / "src" / "x.py").write_text("x = 2\n")
+    with pytest.raises(gates.GateError, match="clean"):
+        pool.check_frozen([lab], root=repo)

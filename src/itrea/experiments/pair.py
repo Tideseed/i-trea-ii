@@ -214,6 +214,10 @@ class ProcSpec:
     f_share: bool = False      # cuopt: every core of the lane F that no other process of the arm holds (F minus the
                                # arm's X925 cores: A6F all of F, A2F F minus SCIP's core), num_cpu_threads = their
                                # number (D-021 R6 / R8)
+    guest: bool = False        # ea (D-041, A10): a GUEST on the lane's last X925 core, overlapping cuOpt's F share —
+                               # not counted in n_x925, so cuOpt keeps all of F
+    nice: int = 0              # launch-time nice of the process (D-041: the A10 EA at 10, so cuOpt wins the shared core)
+    receive: str = "off"       # cuopt (D-041): --receive offers (A10) | inert (A10o, a SET callback that never writes)
 
     @property
     def gpu(self) -> bool:
@@ -243,11 +247,11 @@ class ArmSpec:
 
     @property
     def n_x925(self) -> int:
-        return sum(1 for p in self.procs if p.kind in SOLVER_KINDS or p.x925)
+        return sum(1 for p in self.procs if p.kind in SOLVER_KINDS or (p.x925 and not p.guest))
 
     @property
     def needs_a725(self) -> bool:
-        return any((p.kind == "ea" and not p.x925) or p.kind == "cuopt" for p in self.procs)
+        return any((p.kind == "ea" and not p.x925 and not p.guest) or p.kind == "cuopt" for p in self.procs)
 
 
 _SCIP = ProcSpec("scip", "solver")
@@ -261,6 +265,15 @@ _CUOPT_X = ProcSpec("cuopt", "cuopt", exchange=True)                  # A9: --se
 _EA_GPU_X925 = ProcSpec("ea", "ea", backend="cupy", x925=True)        # A9: the A725 cores belong to cuOpt
 _CUOPT_GAMS = ProcSpec("cuopt", "cuopt", cpu_threads=GAMS_CUOPT_THREADS, gap_zero=True, whole_lane=True)   # A6m
 _CUOPT_F = ProcSpec("cuopt", "cuopt", f_share=True)                   # A6F / A2F: the lane's cores the arm leaves free
+_EA_GPU_GUEST = ProcSpec("ea", "ea", backend="cupy", guest=True, nice=10)   # A10: a guest on cuOpt's F (D-041)
+_CUOPT_F_RX = ProcSpec("cuopt", "cuopt", exchange=True, f_share=True, receive="offers")   # A10: cuOpt on all of F
+_CUOPT_F_INERT = ProcSpec("cuopt", "cuopt", exchange=True, f_share=True, receive="inert")  # A10o: the control
+# D-041: no SCIP, so the EA's solver channels are off; cuOpt's are on both ways; the EA's host sleeps on the GPU
+_A10_OVERRIDES = (("exchange.from_cuopt", True), ("exchange.to_cuopt", True), ("exchange.to_solver", False),
+                  ("exchange.from_solver", False), ("exchange.use_dual_bound", False), ("exchange.use_root_lp", False),
+                  ("lp_stream.enabled", False), ("host.cuda_sched", "blocking_sync"),
+                  ("backoff.enabled", True), ("backoff.mode", "hold"), ("backoff.forced_duty", 0.25),
+                  ("backoff.hold_s", 60.0))
 _NOX = (("exchange.enabled", False), ("lp_stream.enabled", False))   # the stream needs the exchange (review 770df17)
 
 ARMS: dict[str, ArmSpec] = {a.name: a for a in [
@@ -295,6 +308,12 @@ ARMS: dict[str, ArmSpec] = {a.name: a for a in [
     ArmSpec("A2F", (_SCIP, _CUOPT_F), lane="partner",
             doc="SCIP || cuOpt race on F (D-021 R8): SCIP on F's first X925 core, cuOpt on the other |F| - 1 cores "
                 "with |F| - 1 threads, no exchange (as A2); the live race"),
+    ArmSpec("A10", (_EA_GPU_GUEST, _CUOPT_F_RX), _A10_OVERRIDES, lane="partner",
+            doc="I-TREA II on the GPU <-> cuOpt, two-way (D-041): cuOpt on all of F (as A6F) takes the EA's checked "
+                "offers through a SetSolutionCallback; the EA is a guest at nice 10 on F's last X925 core; no SCIP; "
+                "development arm"),
+    ArmSpec("A10o", (_EA_GPU_GUEST, _CUOPT_F_INERT), _A10_OVERRIDES, lane="partner",
+            doc="A10's control (D-041): the same, with cuOpt's SetSolutionCallback registered but never writing"),
 ]}
 # canonical order (the Williams design permutes the arms of a block in this order)
 ARM_ORDER = tuple(ARMS)
@@ -598,6 +617,10 @@ def run_hash(job: dict, opts: PairOptions | None = None) -> str:
         n = opts.cuopt_threads or PARTNER_THREADS
         if any(p.kind == "cuopt" for p in arm.procs) and n != PARTNER_THREADS:
             extra["cuopt_threads"] = n
+        rx = [p.receive for p in arm.procs if p.kind == "cuopt" and p.receive != "off"]
+        if rx:                                       # D-041: A10 and A10o differ in cuOpt only; only they carry it
+            extra["cuopt_receive"] = rx[0]
+            extra["cuopt_f_share"] = True
         hz = job_harness(job)
         if hz is not None:
             extra["harness"] = hashed_harness(arm, hz)
@@ -722,10 +745,17 @@ def _fmt_set(v) -> str:
 
 
 def cuopt_flags(spec: ProcSpec, cfg: EAConfig | None) -> list[str]:
-    """`--send` for cuOpt only in an exchange arm whose EA reads cuOpt (A9: exchange.enabled and from_cuopt); the
-    controls A2 / A6 never send (cuOpt never receives in any arm)."""
+    """`--send` for cuOpt only in an exchange arm whose EA reads cuOpt (A9, A10: exchange.enabled and from_cuopt); the
+    controls A2 / A6 never send. `--receive offers|inert` only in A10 / A10o (D-041), whose EA posts on to_cuopt."""
     if spec.exchange and cfg is not None and cfg.exchange.enabled and cfg.exchange.from_cuopt:
-        return ["--send"]
+        out = ["--send"]
+        if spec.receive != "off":
+            if not cfg.exchange.to_cuopt:
+                raise RunError("a receiving cuOpt (D-041) needs the EA's exchange.to_cuopt")
+            out += ["--receive", spec.receive]
+        return out
+    if spec.receive != "off":
+        raise RunError("a receiving cuOpt (D-041) needs an exchange arm with exchange.from_cuopt")
     return []
 
 
@@ -782,6 +812,10 @@ def plan(job: dict, opts: PairOptions, run_dir: Path, mailbox_spec: str, cfg: EA
         full = ", ".join(a for a, sp in ARMS.items() if sp.lane == "full")
         raise RunError(f"the whole-box lane {lane.name} runs only {full} (D-020; a full-box A9 needs its own arm and "
                        f"decision), not {arm.name}")
+    if any(p.receive != "off" for p in arm.procs) and opts.mailbox == "redis":
+        raise RunError(f"arm {arm.name} (D-041) needs the file mailbox: the Redis mailbox has no to_cuopt channel")
+    if any(p.guest for p in arm.procs) and not lane.x925:
+        raise RunError(f"arm {arm.name}: the guest EA needs an X925 core on lane {lane.name}")
     if not lane.fits(arm):
         raise RunError(f"lane {lane.name} (x925={lane.x925}, a725={lane.a725}, gpu={lane.gpu}) cannot run {arm.name}")
     label = arm_label(job)
@@ -816,7 +850,7 @@ def plan(job: dict, opts: PairOptions, run_dir: Path, mailbox_spec: str, cfg: EA
                 argv += ["--emphasis", str(job["emphasis"])]
             g = None
         elif spec.kind == "ea":
-            if spec.x925:                            # A9: a core of its own; cuOpt keeps the A725 cores
+            if spec.x925 or spec.guest:              # A9: a core of its own; A10: a guest on F's last X925 core
                 if cfg.repair.continuous == "lp_decode" and not (cfg.repair.lp_decode_gate == "lp_worker"
                                                                  and cfg.seeding.lp_source == "highs_async"):
                     # D-017: the LP decode worker would share the EA's one core with the LP worker of
@@ -828,8 +862,11 @@ def plan(job: dict, opts: PairOptions, run_dir: Path, mailbox_spec: str, cfg: EA
                     raise RunError(f"arm {arm.name} runs the EA on one X925 core: repair.continuous 'lp_decode' is "
                                    "refused there (D-017) unless repair.lp_decode_gate is 'lp_worker' with "
                                    "seeding.lp_source 'highs_async' (R2, D-026)")
-                cores = [lane.x925[n_x]]
-                n_x += 1
+                if spec.guest:                       # D-041: overlaps cuOpt's F share; n_x unchanged
+                    cores = [lane.x925[-1]]
+                else:
+                    cores = [lane.x925[n_x]]
+                    n_x += 1
             else:
                 cores = list(lane.a725)
             mem = opts.ea_mem_gb
@@ -842,6 +879,8 @@ def plan(job: dict, opts: PairOptions, run_dir: Path, mailbox_spec: str, cfg: EA
             else:
                 mem, g = opts.cuopt_mem_gb, gpu_gb       # RMM limit = the EA's pool limit (D-002 §3)
             argv += ["--cpu-threads", str(cuopt_threads(spec, opts, arm)), "--gpu-mem-gb", _fmt_set(g)]
+            if job.get("cuopt"):                     # D-034: the runner refuses another installed cuOpt version
+                argv += ["--expect-cuopt", str(job["cuopt"])]
             if spec.gap_zero or (hz is not None and hz["cuopt_gap_zero"]):
                 argv.append("--mip-gap-zero")
             argv += cuopt_flags(spec, cfg if arm.has_ea else None)
@@ -865,6 +904,8 @@ def plan(job: dict, opts: PairOptions, run_dir: Path, mailbox_spec: str, cfg: EA
             env["CUDA_CACHE_PATH"] = str(opts.cuda_cache_dir)
             env["CUDA_CACHE_MAXSIZE"] = str(CUDA_CACHE_MAXSIZE)
         cmd = list(argv)
+        if spec.nice:                                # D-041: launch-time nice (children inherit it)
+            cmd = ["nice", "-n", str(int(spec.nice))] + cmd
         if opts.pin and cores:
             cmd = ["taskset", "-c", ",".join(map(str, cores))] + cmd
         unit = None
@@ -1412,7 +1453,8 @@ def run_pair(job: dict, opts: PairOptions | None = None) -> dict:
                 break
             dead = [p for p in procs if p.ready_mono is None and p.poll() is not None]
             if dead:
-                launcher = [p for p in dead if _launcher_failure(run_dir, p)]
+                launcher = [p for p in dead if _launcher_failure(run_dir, p)
+                            or _exit_reason(run_dir, p.role) == "bad_arguments"]   # e.g. D-034's cuOpt version refusal
                 if launcher:     # exited by itself before its own code wrote a summary: the harness, not the arm
                     status = "void"
                     rec["void_cause"] = "runner_error"
@@ -1863,6 +1905,8 @@ def _launcher_failure(run_dir: Path, p: Proc) -> bool:
     contract), so this is a fault of the harness or the environment, not an arm crash. A signal (an OOM kill under
     MemoryMax, a segfault while parsing) stays an arm failure."""
     return p.exit_code is not None and p.exit_code >= 0 and not (run_dir / f"{p.role}.summary.json").exists()
+# The barrier also counts a process whose summary says exit_reason "bad_arguments" as a harness fault (void, runner_error):
+# the runner's own refusal (e.g. cuopt_run --expect-cuopt, D-034) is never an outcome of the arm.
 
 
 def _exit_reason(run_dir: Path, role: str) -> str | None:

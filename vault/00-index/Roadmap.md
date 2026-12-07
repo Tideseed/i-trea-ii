@@ -1,5 +1,9 @@
 # Roadmap (living; updated 2026-10-16 13:1x)
 
+> **Stopped 2026-12-07** — the search line stopped (Berk): the aim (D-043) is not shown reliably; no new runs, seeds or re-reads.
+> What helped a stalled cuOpt was a sub-MIP relay; the EA's own share holds on one instance (nag). Development results only. See [[D-051 Search line stops — checkpoint 2026-12-07|D-051]] and the [[2026-12-07 Closing note — what helped a stalled cuOpt and what did not|closing note]].
+> The 'Next' and 'Running now' lines below are superseded.
+
 **v1 target ([[D-019 v1 — deadline and performance target]], Berk 2026-10-10):** checkpoint C1 **Sat 2026-10-17** (moved from Fri 10-23: Berk 2026-10-15, "Assume we are wrapping up phase 1 on Saturday"; D-019 addendum)
 (development frozen on cuOpt 26.08, external harness calibrated, interim A9 result, go / no-go) — **reached Fri 2026-10-16
 13:1x: Berk's go, phase 1 closed, `configs/frozen-v2.yaml` written (D-033)**; **v1 end of November**
@@ -91,6 +95,10 @@ week".
   all"; fan rests "Keep rests as now"; "Keep 600 s"; calendar: **"We'll cross that bridge when we come to it."** — no
   near-daily schedule or 26.08 insurance runs are planned; the question returns when 26.10's date (or Fri 11-06) is
   known.
+- **Since 2026-11-03 (D-035, Berk "Keep the rule, n = 31"):** the sets come from GAMS's October cuOpt 26.10 column. Stage 1 is the
+  15-instance panel (it holds supportcase19, the one H_cu-unseen instance without a cuOpt solution) and the hint reads over
+  those 15. T1 has 31 instances and A0's group H_cu ∪ W_SCIP unseen has 71; A0 owes map16715-04 one run. The 20 + 5 = 25
+  below is D-024's original wording, on the 26.08 sets.
 - **Staged (D-024, Berk 2026-10-13: "Yes, stage it"; "Guard-only stage anyway"; "Yes, 81"):**
   1. **Stage 1:** the 20-instance panel + the 5 H_cu-unseen instances where cuOpt finds no solution × {A9, A6F} at seed
      2000 under `itx1`, plus A0 on them (≈ 6.1–6.4 h + ≈ 1.7 h of GPU runs).

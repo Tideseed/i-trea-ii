@@ -55,6 +55,10 @@ credit at most once per `wake_min_s` and never in forced mode; the level is not 
 only on a forgiven wake; otherwise the sleep goes on with its ticks (ending it would only move the same debt into the
 children's first FJ chunk, where no tick runs, before the pending rows are injected).
 
+Mode "hold" (D-041, arm A10): phase H from t0 at duty 0 — the EA sleeps at every pace point and launches no GPU work —
+until cuOpt's (or any partner's) first incumbent or `hold_s` wall seconds — NOT the EA's own (D-041 review S2) — (the
+engine's phase-Y hooks end it: `in_phase_y` is true in phase H); then the forced duty `forced_duty`, as in forced mode.
+
 Modes. "active": the rule. "shadow": the same bookkeeping, but `sleep_due` is always 0 — nothing paces, the busy clock
 is the wall clock, and the records show what the rule would have done (the stage-1 control). "forced": fixed duty.
 """
@@ -91,10 +95,11 @@ class Backoff:
     def __init__(self, cfg: BackoffCfg, t0: float, clock=time.monotonic):
         self.cfg, self.t0, self.clock = cfg, float(t0), clock
         self.mode = cfg.mode
-        self.forced = self.mode == "forced"
+        self.hold = self.mode == "hold"                     # D-041: phase H at duty 0, then forced_duty
+        self.forced = self.mode == "forced" or self.hold
         self.shadow = self.mode == "shadow"
         self.L = int(cfg.levels)
-        self.phase = "forced" if self.forced else "Y"
+        self.phase = "H" if self.hold else ("forced" if self.forced else "Y")
         self.level: int | None = None if self.forced else int(cfg.yield_level)
         self.state = "search"
         # pauses
@@ -128,11 +133,13 @@ class Backoff:
     # ------------------------------------------------------------------------------------------------- state
     @property
     def duty(self) -> float:
+        if self.hold and self.phase == "H":
+            return 0.0
         return float(self.cfg.forced_duty) if self.forced else 2.0 ** -int(self.level)
 
     @property
     def in_phase_y(self) -> bool:
-        return self.phase == "Y"
+        return self.phase in ("Y", "H")             # phase H (hold) ends on the same partner / own / expiry hooks
 
     def busy(self, now: float | None = None) -> float:
         now = self.clock() if now is None else float(now)
@@ -159,6 +166,8 @@ class Backoff:
         return self.patience() if self.level == 0 else float(self.cfg.step_s)
 
     def _key(self) -> str:
+        if self.hold and self.phase == "H":
+            return "H"
         return "forced" if self.forced else ("Y" if self.phase == "Y" else str(self.level))
 
     # ------------------------------------------------------------------------------------------ accounting
@@ -207,8 +216,11 @@ class Backoff:
         out: list[dict] = []
         b = self.busy(now)
         if self.forced:
+            if self.hold and self.phase == "H" and now - self.t0 >= float(self.cfg.hold_s):
+                out.append(self._release(now, "expiry"))
             self._acc(now - self.t0, b)
-            self._charge(b)
+            if not (self.hold and self.phase == "H"):
+                self._charge(b)
             return out
         if self.phase == "Y" and now - self.t0 >= self.cfg.yield_until_s:
             out.append(self.phase_y_exit(now, "expiry"))
@@ -234,6 +246,10 @@ class Backoff:
     def phase_y_exit(self, now: float, why: str) -> dict | None:
         """End phase Y (why: "peek" | "tick" | "own" | "expiry"); ℓ = 0. None if phase Y is already over. Detected at
         or after `yield_until_s` of wall time, the exit is the expiry, dated at `yield_until_s` (module docstring)."""
+        if self.hold:                                # D-041: only a partner incumbent or the expiry ends phase H
+            if why == "own" and float(now) - self.t0 < float(self.cfg.hold_s):
+                return None
+            return self._release(float(now), why) if self.phase == "H" else None
         if self.phase != "Y":
             return None
         now = float(now)
@@ -251,6 +267,19 @@ class Backoff:
         self.lam_b, self.E, self.T = be, 0.0, 0.0
         self.y_exit = dict(t=_r(t_exit), busy_s=_r(be), reason=why)
         return self._rec(now, f"y_{why}", busy=be, t_due=t_exit)
+
+    def _release(self, now: float, why: str) -> dict:
+        """D-041 hold: phase H ends (why: peek | tick | own | expiry, an exit detected at or after hold_s is the
+        expiry); from here the forced duty, with a fresh bucket."""
+        w, b = now - self.t0, self.busy(now)
+        hs = float(self.cfg.hold_s)
+        if w >= hs:
+            why = "expiry"
+        self._acc(w, b)
+        self.phase = "forced"
+        self.c, self.b_cred = 0.0, b
+        self.y_exit = dict(t=_r(min(w, hs) if why == "expiry" else w), busy_s=_r(b), reason=why)
+        return self._rec(now, f"h_{why}", busy=b, t_due=min(w, hs) if why == "expiry" else w)
 
     def own_feasible(self, now: float) -> list[dict] | None:
         """The population first holds a feasible member of the EA's own: state search -> own, patience restarts. The
@@ -305,6 +334,9 @@ class Backoff:
         its expiry at yield_until_s); 0 in shadow mode and at full duty."""
         if self.shadow:
             return 0.0
+        if self.hold and self.phase == "H":             # D-041: asleep until the release (at hold_s at the latest);
+            now = float(now)                             # the engine's loops slice it, peek, and stop at the release
+            return float(max(self.t0 + float(self.cfg.hold_s) - now, 0.0))
         D = self.duty
         if D >= 1.0:
             return 0.0
@@ -402,7 +434,7 @@ class Backoff:
 
 def describe(cfg: BackoffCfg) -> dict:
     """The configuration as recorded in the start-up record and the summary."""
-    return dict(mode=cfg.mode, forced_duty=cfg.forced_duty, yield_level=cfg.yield_level, levels=cfg.levels,
+    return dict(mode=cfg.mode, forced_duty=cfg.forced_duty, hold_s=cfg.hold_s, yield_level=cfg.yield_level, levels=cfg.levels,
                 yield_until_s=cfg.yield_until_s, patience_search_s=cfg.patience_search_s,
                 patience_own_s=cfg.patience_own_s, materiality=cfg.materiality, patience_kappa=cfg.patience_kappa,
                 patience_min_s=cfg.patience_min_s, patience_max_s=cfg.patience_max_s, half_life_s=cfg.half_life_s,

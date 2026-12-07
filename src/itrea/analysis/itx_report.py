@@ -22,19 +22,24 @@ Per instance (`instances`), every arm, both clocks (call = since t0, launch = + 
 `pt_gams` at T = 600 (GAMS's integral, `metrics.gams_integral`) and at 300, Berthold's P(300), the time to the first
 incumbent, the run's start-up (`<arm>_startup_s` = launch − call clock); the computed race (R8: at every moment the
 better of A0's and A6F's checked trajectories, same instance and seed — `metrics.merge_steps`; on the launch clock each
-run with its own offset); the set flags (decide, H_cu, H_cu_p05, W_SCIP, W_only, E, e_sample, panel / t5, exposed …).
+run with its own offset); the set flags (decide, H_cu, H_cu_p05, W_SCIP, W_only, E, e_sample, panel / t5, exposed …);
+GAMS's published cuOpt P as `p_gams_cuopt_2610` (D-035's October column) and `p_gams_cuopt_2608` (September's). On a
+strata table from before D-035 (`datasets/mipfeas_strata_2608.csv`, `attrs["cuopt_source"]` "26.08") the table holds
+no 26.10 value: `p_gams_cuopt_2610` is NaN and `p_gams_cuopt_2608` its `p_cuopt`; the report names the source
+(`strata_cuopt_source`).
 
 Aggregates (each names its clock, set, tier completion and seed count; `decisions` per clock):
 - **Completeness:** A9 / A6F pairs present of expected on the decision set (`full_complete`), on the census +
   E-sample basis — H_cu-unseen, W-only and the E-sample (`census_complete`; T1 + T2, never cut, R32) — and on T3's
   decision instances (`t3_complete`). They decide how the target and the minimum are read.
-- **Target (R19):** the ratio of mean `pt_gams` A9 / A6F on H_cu-unseen (after M3's list, 64) with a 10,000-resample
-  paired percentile bootstrap (resampling instances, seed `stats.BOOT_SEED`): met iff the point estimate <= 0.75;
+- **Target (R19):** the ratio of mean `pt_gams` A9 / A6F on H_cu-unseen (after M3's list, 31 since D-035; 64 on 26.08)
+  with a 10,000-resample paired percentile bootstrap (resampling instances, seed `stats.BOOT_SEED`): met iff the point
+  estimate <= 0.75;
   "better shown" iff the interval's upper end (the two-sided 95 % interval's, i.e. a one-sided 97.5 % bound; the
   one-sided 95 % bound is reported beside) < 1; improved / worse counts (d_ε >= +0.10 / <= −0.10, R20) with a two-sided
   sign test; the worst case. Read only on the complete set: with a pair missing, `met` / `better_shown` are None and
   the reading is "incomplete (n of N)" (`met_on_available` keeps the figure on the pairs present). Beside it (R3): the
-  same figures on H_cu at P >= 0.5 (`target_p05`, 30 decision instances).
+  same figures on H_cu at P >= 0.5 (`target_p05`, 5 decision instances since D-035; 30 on 26.08).
 - **Minimum (R19):** (a) the ε-floored guard d_ε = (P_ctrl − P_arm) / max(P_ctrl, P_arm, ε), ε = 60 γ-seconds / T =
   0.1 at T = 600 (R18), mean over the decision set (215 = unseen minus the list) A9 vs A6F with its bootstrap interval
   and Wilcoxon p: passes iff the mean >= −0.05; harm "shown" only if the whole interval lies below −0.05; (b) solutions
@@ -51,10 +56,14 @@ Aggregates (each names its clock, set, tier completion and seed count; `decision
   outcome was seen before prereg-v2 (`exposed` in the strata file: the calibration sample and M3's probe; 31 of the
   215), under `without_exposed`.
 - **Secondary (R21, Holm over the two):** A9 vs the computed race on H_cu-unseen; A9 vs A0 on W_SCIP-unseen (62):
-  mean d_ε, bootstrap interval, Wilcoxon p, Holm-adjusted p. `--bca`: BCa intervals beside every percentile interval
-  of the target ratio and of each mean d_ε (target, guard, secondaries; R21's sensitivity).
-- **R8, live A2F vs the computed race** on the panel (T5, 20): ratio of means A2F / race and mean d_ε (negative: the
-  computed race flatters the live one).
+  mean d_ε, bootstrap interval, Wilcoxon p, Holm-adjusted p; each with N, `missing` and `missing_runs` (instance ->
+  the arms without a run: the race needs A0 and A6F), so a gap reads "n of N" with the names, never silently (D-035:
+  map16715-04 joined H_cu-unseen without an A0 run). `missing_runs` at the top level lists the instances of
+  H_cu ∪ W_SCIP unseen (the panel included) without the A0 run a secondary or R8's race needs. `--bca`: BCa
+  intervals beside every percentile interval of the target ratio and of each mean d_ε (target, guard, secondaries;
+  R21's sensitivity).
+- **R8, live A2F vs the computed race** on the panel (T5, 15 since D-035; 20 on 26.08): ratio of means A2F / race and
+  mean d_ε (negative: the computed race flatters the live one), with N, `missing` and `missing_runs` as above.
 - **Reported, not decisive (R17):** the shifted geometric means of `pt_gams` at shift 0.001 and 1/30, both clocks, per
   arm, over the instances run (the 233 minus the list) and the decision set; the panel's 90th percentile of |d_ε|
   between its two seeds per arm (R20's per-instance noise scale).
@@ -86,6 +95,7 @@ import pandas as pd
 
 from itrea.analysis import metrics as M
 from itrea.analysis import stats as S
+from itrea.analysis.itx_strata import CUOPT_SOURCE_2608
 from itrea.paths import DATASETS
 
 T_EXT = 600.0
@@ -366,10 +376,12 @@ def per_instance(runs: pd.DataFrame, inc: pd.DataFrame, strata: pd.DataFrame, la
     rids = {str(r["run_id"]): int(r["sense"]) for c in chosen.values() for r in c.values()}
     steps = steps_by_run(inc, rids.keys(), rids)
     rows = []
+    legacy = strata_cuopt_source(strata) == CUOPT_SOURCE_2608     # a 26.08 table: no 26.10 value to report
     for _, srow in strata.iterrows():
         n = str(srow["name"])
         out = dict(instance=n, tier=srow["tier"], **{k: bool(srow[k]) for k in PER_INSTANCE_FLAGS},
-                   p_gams_cuopt_2608=float(srow["p_cuopt"]))
+                   p_gams_cuopt_2610=math.nan if legacy else float(srow["p_cuopt"]),
+                   p_gams_cuopt_2608=float(srow["p_cuopt_2608"]))
         race_parts = {}
         for (arm, seed), c in chosen.items():
             r = c.get(n)
@@ -412,15 +424,54 @@ def _have_pair(df: pd.DataFrame, a: str, b: str) -> pd.Series:
     return df[a].notna() & df[b].notna()
 
 
-def _arm_vs_ctrl(df: pd.DataFrame, mask, arm_col: str, ctrl_col: str, eps: float, bca: bool) -> dict:
+def strata_cuopt_source(strata: pd.DataFrame) -> str:
+    """Which GAMS cuOpt column the strata table's `p_cuopt` holds (`read_strata`'s attrs; a frame without the marker
+    is taken as D-035's)."""
+    from itrea.analysis.itx_strata import CUOPT_SOURCE
+    return str(strata.attrs.get("cuopt_source", CUOPT_SOURCE))
+
+
+def _lacking(df: pd.DataFrame, mask, cols: dict[str, str], derived: tuple[str, str] | None = None) -> dict:
+    """Per instance of `mask` whose comparison lacks a value: the arms (`cols`: label -> column) without one — "A0"
+    when there is no A0 run, "A0 on this clock" when the run exists but has no value on the column's clock (the launch
+    clock needs the run's start-up offset) — or, every arm present, the derived value's label (`derived`: label,
+    column). Instances with everything present are left out."""
+    def absent(n, c) -> bool:
+        return c not in df or not np.isfinite(float(df.at[n, c]))
+    out: dict[str, list[str]] = {}
+    for n in df.index[mask]:
+        lack = []
+        for k, c in cols.items():
+            if absent(n, c):
+                run = df.at[n, f"{k}_run"] if f"{k}_run" in df else ""
+                lack.append(f"{k} on this clock" if isinstance(run, str) and run else k)
+        if not lack and derived is not None and absent(n, derived[1]):
+            lack = [derived[0]]
+        if lack:
+            out[str(n)] = lack
+    return out
+
+
+def _with_n_of_n(e: dict, df: pd.DataFrame, mask, names, lacking: dict) -> dict:
+    """Add N (the instances of `mask`), `missing` (N − n), `missing_runs` and `complete` to a summary."""
+    N = int(mask.sum())
+    e.update(N=N, missing=N - len(names), missing_runs=lacking, complete=bool(N > 0 and N == len(names)))
+    return e
+
+
+def _arm_vs_ctrl(df: pd.DataFrame, mask, arm_col: str, ctrl_col: str, eps: float, bca: bool,
+                 needs: dict[str, str] | None = None, derived: tuple[str, str] | None = None) -> dict:
     """Ratio of means arm / control with its paired bootstrap, and the d_ε side (prefixed d_: n / lo / hi stay the
-    ratio's), on the instances of `mask` where both exist; N = the instances of `mask`, missing = N − n."""
+    ratio's), on the instances of `mask` where both exist; N = the instances of `mask`, missing = N − n, and
+    `missing_runs` names them with the arms lacking a run (`needs`: label -> column, default the two compared
+    columns; `derived` as in `_lacking`)."""
     x, y, names = _pairs(df, mask, arm_col, ctrl_col)
     e = effect_summary(d_eps(y, x, eps), eps, names, bca=bca)
+    needs = needs or {arm_col.split("_pt_gams_")[0]: arm_col, ctrl_col.split("_pt_gams_")[0]: ctrl_col}
     out = dict(ratio_of_means(x, y, bca=bca), d_mean=e["mean_d"], d_lo=e["lo"], d_hi=e["hi"], n_d=e["n"],
                wilcoxon_p=e["wilcoxon_p"], improved=e["improved"], worse=e["worse"], sign_p=e["sign_p"],
                worst_d=e.get("worst_d", math.nan), worst=e.get("worst"), N=int(mask.sum()),
-               missing=int(mask.sum()) - len(names))
+               missing=int(mask.sum()) - len(names), missing_runs=_lacking(df, mask, needs, derived))
     if bca:
         out.update(d_bca_lo=e.get("bca_lo", math.nan), d_bca_hi=e.get("bca_hi", math.nan))
     return out
@@ -586,11 +637,15 @@ def aggregates(df: pd.DataFrame, strata: pd.DataFrame, bca: bool = False) -> dic
         # R3: H_cu at P >= 0.5 (GAMS's cuOpt row), reported beside the target
         c["target_p05"] = _arm_vs_ctrl(df, dec & df["H_cu_p05"], a9, a6, eps, bca)
         # secondary (Holm): A9 vs the computed race on H_cu-unseen, A9 vs A0 on W_SCIP-unseen
+        # (each with N / missing / missing_runs: an instance without the A0 run is named, never dropped silently)
         sec = {}
-        x, y, names = _pairs(df, hcu, a9, f"race_pt_gams_{clock}")
-        sec["A9_vs_race_Hcu"] = effect_summary(d_eps(y, x, eps), eps, names, bca=bca)
-        x, y, names = _pairs(df, wsc, a9, f"A0_pt_gams_{clock}")
-        sec["A9_vs_A0_Wscip"] = effect_summary(d_eps(y, x, eps), eps, names, bca=bca)
+        a0, race = f"A0_pt_gams_{clock}", f"race_pt_gams_{clock}"
+        x, y, names = _pairs(df, hcu, a9, race)
+        sec["A9_vs_race_Hcu"] = _with_n_of_n(effect_summary(d_eps(y, x, eps), eps, names, bca=bca), df, hcu, names,
+                                             _lacking(df, hcu, {"A9": a9, "A0": a0, "A6F": a6}, ("race", race)))
+        x, y, names = _pairs(df, wsc, a9, a0)
+        sec["A9_vs_A0_Wscip"] = _with_n_of_n(effect_summary(d_eps(y, x, eps), eps, names, bca=bca), df, wsc, names,
+                                             _lacking(df, wsc, {"A9": a9, "A0": a0}))
         p = [sec[k]["wilcoxon_p"] for k in sec]
         adj, rej = S.holm([v if math.isfinite(v) else 1.0 for v in p])
         for k, a_, r_ in zip(sec, adj, rej):
@@ -598,7 +653,9 @@ def aggregates(df: pd.DataFrame, strata: pd.DataFrame, bca: bool = False) -> dic
         c["secondary"] = sec
         # R8: live A2F against the computed race on the panel (T5) — how much the computed race flatters a real one:
         # d_ε of A2F against the race (negative = the live race worse), the ratio of means A2F / race
-        c["A2F_vs_race_panel"] = _arm_vs_ctrl(df, df["t5"], f"A2F_pt_gams_{clock}", f"race_pt_gams_{clock}", eps, bca)
+        c["A2F_vs_race_panel"] = _arm_vs_ctrl(df, df["t5"], f"A2F_pt_gams_{clock}", race, eps, bca,
+                                              needs={"A2F": f"A2F_pt_gams_{clock}", "A0": a0, "A6F": a6},
+                                              derived=("race", race))
         # reported: geo-means per arm, over the run set and the decision set
         geo = {}
         for arm in ("A9", "A6F", "A0", "race", "A2F"):
@@ -621,6 +678,12 @@ def aggregates(df: pd.DataFrame, strata: pd.DataFrame, bca: bool = False) -> dic
             lit["target_hard"] = bool(lit["hard_ratio"] <= TARGET_RATIO) if math.isfinite(lit["hard_ratio"]) else None
         c["d019_literal"] = lit
         out[clock] = c
+    # D-035 (consumers-1): A0 runs the secondaries and R8's race need but the run table lacks — H_cu ∪ W_SCIP unseen
+    # (the panel is inside H_cu-unseen); listed so the report prints them, never dropped silently
+    need_a0 = hcu | wsc
+    lack_a0 = need_a0 & (df["A0_run"].eq("") if "A0_run" in df else pd.Series(True, index=df.index))
+    out["missing_runs"] = dict(A0=dict(where="H_cu ∪ W_SCIP unseen (the secondaries; R8's race on the panel)",
+                                       N=int(need_a0.sum()), names=sorted(str(n) for n in df.index[lack_a0])))
     # R10: met on both clocks, or on the call clock only (with the start-up cost), or incomplete
     out["reading"], out["reading_detail"] = readings(out, df, hcu, dec)
     out["startup"] = startup_summary(df, dict(target=hcu, decision_set=dec))
@@ -641,6 +704,14 @@ def aggregates(df: pd.DataFrame, strata: pd.DataFrame, bca: bool = False) -> dic
             noise[arm] = dict(n=int(m.sum()), p90_abs_d=float(np.percentile(dd, 90)) if dd.size else math.nan)
     out["panel_noise"] = noise
     return out
+
+
+def _gams_footprint(machine: str, solver: str) -> str:
+    """How GAMS ran a row (their logs): cuOpt on the GB10 with Threads 24 on all 20 cores + the GPU (both archives);
+    the CPU solvers on the GB10 with Threads 10 (October archive, D-035); other machines as GAMS ran them."""
+    if machine == "gb10":
+        return "GB10, 20 cores / 24 threads + GPU" if solver.startswith("cuopt") else "GB10, 10 threads"
+    return f"{machine}, as GAMS ran it"
 
 
 def published_rows(df: pd.DataFrame, gams_dir: str | Path) -> dict:
@@ -664,8 +735,7 @@ def published_rows(df: pd.DataFrame, gams_dir: str | Path) -> dict:
                                 mean=float(np.mean(ps)) if ps else math.nan,
                                 sgm=M.shifted_geomean(ps, shift=SHIFTS[0]) if ps else math.nan,
                                 feasible=int(sum(p < M.MIPFEAS_NONE for p in ps)),
-                                footprint=("GB10, 20 cores / 24 threads + GPU" if machine == "gb10" else
-                                           f"{machine}, as GAMS ran it"), clock="GAMS's call clock")
+                                footprint=_gams_footprint(machine, solver), clock="GAMS's call clock")
     for arm in ("A9", "A6F"):
         for clock in CLOCKS:
             p = df.loc[sub, f"{arm}_pt_gams_{clock}"].astype(float)
@@ -681,6 +751,7 @@ def report(runs: pd.DataFrame, inc: pd.DataFrame, strata: pd.DataFrame, cuopt: s
     lab = labels(cuopt)
     df, notes = per_instance(runs, inc, strata, lab, registered)
     out = dict(labels=lab, cuopt=cuopt, notes=notes, aggregates=aggregates(df, strata, bca),
+               strata_cuopt_source=strata_cuopt_source(strata),
                registered=(None if registered is None else
                            dict(frozen=registered["frozen"], A9_base_hash=registered["A9_base_hash"],
                                 harness=registered["harness"])),
@@ -725,6 +796,15 @@ def _bca(d: dict, pre: str = "") -> str:
     return "" if lo is None and hi is None else f", BCa [{_f(lo, 3)}, {_f(hi, 3)}]"
 
 
+def _missing_text(v: dict) -> str:
+    """" — INCOMPLETE, k of N missing: name (no A0), …" for a summary with missing_runs, else ""."""
+    mr = v.get("missing_runs") or {}
+    if not v.get("missing") and not mr:
+        return ""
+    return (f" — INCOMPLETE, {v.get('missing', len(mr))} of {v.get('N', '?')} missing: "
+            + ", ".join(f"{n} (no {' / '.join(a)})" for n, a in sorted(mr.items())))
+
+
 def _decision_lines(c: dict) -> list[str]:
     """The decisive aggregates of one clock (`decisions`) as markdown lines."""
     t, g, s, cm = c["target"], c["guard"], c["solutions"], c["completeness"]
@@ -737,7 +817,9 @@ def _decision_lines(c: dict) -> list[str]:
         f"{_f(t['ratio'], 3)} [{_f(t['lo'], 3)}, {_f(t['hi'], 3)}]{_bca(t)} (one-sided 95 % bound {_f(t['hi95'], 3)}); "
         f"met (<= {TARGET_RATIO}) {t['met']}, better shown {t['better_shown']}"
         + ("" if t["complete"] else f" (incomplete; on the pairs present: met {t['met_on_available']}, better "
-                                    f"shown {t['better_shown_on_available']})")
+                                    f"shown {t['better_shown_on_available']}; missing: "
+                                    + ", ".join(f"{n} (no {' / '.join(a)})" for n, a in
+                                                sorted((t.get('missing_runs') or {}).items())) + ")")
         + f"; mean d_ε {_f(t['d_mean'], 3)} [{_f(t['d_lo'], 3)}, {_f(t['d_hi'], 3)}]{_bca(t, 'd_')}, Wilcoxon p "
           f"{_f(t['wilcoxon_p'], 3)}; improved {t['improved']} / worse {t['worse']} (sign p {_f(t['sign_p'], 3)}); "
           f"worst d_ε {_f(t.get('worst_d'), 3)} ({t.get('worst')})",
@@ -779,6 +861,14 @@ def markdown(res: dict) -> str:
     if reg is not None:
         L.append(f"Runs taken only with the registered settings: harness itx1, A9 on {reg['frozen']} "
                  f"({reg['A9_base_hash'] or 'NOT REGISTERED: no A9 run taken'}).")
+    src = res.get("strata_cuopt_source")
+    if src:
+        L.append(f"Strata table's GAMS cuOpt column: {src}" + (" (D-035's October archive)" if src == "26.10" else
+                                                              " (a table from before D-035: D-021's 26.08 sets)"))
+    ma0 = (ag.get("missing_runs") or {}).get("A0") or {}
+    if ma0.get("names"):
+        L.append(f"**A0 runs missing** on {ma0['where']}: {len(ma0['names'])} of {ma0['N']} — "
+                 f"{', '.join(ma0['names'])}. The secondaries and R8 below are read without them (n of N).")
     L.append("")
     for clock in CLOCKS:
         c = ag[clock]
@@ -787,12 +877,14 @@ def markdown(res: dict) -> str:
         L.append(f"- Beside (R3): H_cu at P >= 0.5, decision set (n {tp['n']} of {tp['N']}): ratio A9/A6F "
                  f"{_f(tp['ratio'], 3)} [{_f(tp['lo'], 3)}, {_f(tp['hi'], 3)}], mean d_ε {_f(tp['d_mean'], 3)}")
         for k, v in c["secondary"].items():
-            L.append(f"- {k} (n {v['n']}): mean d_ε {_f(v['mean_d'], 3)} [{_f(v['lo'], 3)}, {_f(v['hi'], 3)}]"
-                     f"{_bca(v)}, Wilcoxon p {_f(v['wilcoxon_p'], 3)}, Holm p {_f(v.get('holm_p'), 3)}")
+            L.append(f"- {k} (n {v['n']} of {v['N']}): mean d_ε {_f(v['mean_d'], 3)} [{_f(v['lo'], 3)}, "
+                     f"{_f(v['hi'], 3)}]{_bca(v)}, Wilcoxon p {_f(v['wilcoxon_p'], 3)}, Holm p "
+                     f"{_f(v.get('holm_p'), 3)}{_missing_text(v)}")
         ar = c["A2F_vs_race_panel"]
         L.append(f"- R8, live A2F vs the computed race on the panel (n {ar['n']} of {ar['N']}): ratio of means A2F / "
                  f"race {_f(ar['ratio'], 3)} [{_f(ar['lo'], 3)}, {_f(ar['hi'], 3)}], mean d_ε {_f(ar['d_mean'], 3)} "
-                 f"[{_f(ar['d_lo'], 3)}, {_f(ar['d_hi'], 3)}] (negative: the computed race flatters the live one)")
+                 f"[{_f(ar['d_lo'], 3)}, {_f(ar['d_hi'], 3)}] (negative: the computed race flatters the live one)"
+                 f"{_missing_text(ar)}")
         for arm, gm in c["geomeans"].items():
             L.append(f"- geo-mean {arm}: " + "; ".join(
                 f"{scope} (n {d['n']}) " + ", ".join(f"{k} {_f(v)}" for k, v in d.items() if k != "n")
@@ -847,9 +939,10 @@ def _jsonable(o):
     return o
 
 
-def main(argv: list[str] | None = None) -> int:
-    from itrea.analysis.itx_strata import STRATA_CSV, read_strata
-    from itrea.analysis.mipfeas import GAMS_DIR
+def build_parser() -> argparse.ArgumentParser:
+    """`itrea itx-report`'s arguments (its defaults: the D-035 strata table, the October archive for R36)."""
+    from itrea.analysis.itx_strata import STRATA_CSV
+    from itrea.analysis.mipfeas import GAMS_DIR_2610
     ap = argparse.ArgumentParser(prog="itrea itx-report", description="D-021 (ITX-1): the v1 external analysis (target, "
                                  "minimum, stratified estimates, secondaries, geo-means, D-019's literal readings, "
                                  "published rows on our subset) or M6's lane reading (--m6)")
@@ -857,7 +950,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs", default=str(DATASETS / "runs.parquet"))
     ap.add_argument("--inc", default=str(DATASETS / "incumbents_checked.parquet"))
     ap.add_argument("--strata", default=str(STRATA_CSV))
-    ap.add_argument("--gams-dir", default=str(GAMS_DIR))
+    ap.add_argument("--gams-dir", default=str(GAMS_DIR_2610), help="GAMS's archive for R36's published rows (D-035: "
+                    "the October 2026 one; September's for the 26.08 rows)")
     ap.add_argument("--bca", action="store_true", help="BCa intervals beside the percentile ones (a sensitivity, R21): "
                                                        "the target ratio, every mean d_ε (target, guard, secondaries)")
     ap.add_argument("--frozen", default=None, help="A9's registered configuration (default configs/frozen-v2.yaml, "
@@ -865,6 +959,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--m6", action="store_true", help="M6's lane reading instead")
     ap.add_argument("--json", default=None)
     ap.add_argument("--md", default=None)
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    from itrea.analysis.itx_strata import read_strata
+    ap = build_parser()
     try:
         a = ap.parse_args(argv)
     except SystemExit as e:

@@ -64,7 +64,7 @@ EXIT_OK, EXIT_EXCEPTION, EXIT_BAD_ARGS = 0, 1, 2
 
 STOP_CHECK_S = 1.0         # stop-file / SIGTERM checks: control plane, at most once per second in EVERY mode
                            # (also --inert), so the runner can end any process; one stat or one Redis EXISTS each
-SOURCE_CODES = {"self": 0, "ea": 1, "solver": 2, "cuopt": 3}
+SOURCE_CODES = {"self": 0, "ea": 1, "solver": 2, "cuopt": 3, "echo": 4}   # echo: D-041, an offer cuOpt returned
 
 
 class BadArguments(ValueError):

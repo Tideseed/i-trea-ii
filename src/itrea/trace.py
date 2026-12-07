@@ -131,17 +131,32 @@ def save_incumbents(path: str | os.PathLike, names: list[str], records: list[tup
     return p
 
 
-def load_incumbents(path: str | os.PathLike):
-    """-> (names, list of (t, obj, source, x dense float64 in `names` order))."""
+def iter_incumbents(path: str | os.PathLike):
+    """-> (names, generator of (t, obj, source, x dense float64 in `names` order)), one dense vector at a time.
+
+    Every array is read from the npz ONCE: indexing the lazily-loaded `NpzFile` inside the loop re-reads and
+    re-decompresses the whole member on each access, which made a file of n incumbents cost O(n^2) (2026-11-28: > 1.5 h
+    for 7,638 FERC incumbents instead of 6 min) and held every dense vector at once."""
     import numpy as np
 
     with np.load(path) as z:
         names = [str(s) for s in z["names"]]
-        n = len(names)
-        out = []
-        for k in range(len(z["t"])):
+        t, obj, src = z["t"], z["obj"], z["source"]
+        ptr, idx, val = z["ptr"], z["idx"], z["val"]
+    n = len(names)
+
+    def gen():
+        for k in range(len(t)):
             x = np.zeros(n)
-            a, b = z["ptr"][k], z["ptr"][k + 1]
-            x[z["idx"][a:b]] = z["val"][a:b]
-            out.append((float(z["t"][k]), float(z["obj"][k]), str(z["source"][k]), x))
-    return names, out
+            a, b = int(ptr[k]), int(ptr[k + 1])
+            x[idx[a:b]] = val[a:b]
+            yield float(t[k]), float(obj[k]), str(src[k]), x
+
+    return names, gen()
+
+
+def load_incumbents(path: str | os.PathLike):
+    """-> (names, list of (t, obj, source, x dense float64 in `names` order)). Holds every dense vector; prefer
+    `iter_incumbents` for large files."""
+    names, it = iter_incumbents(path)
+    return names, list(it)

@@ -1,0 +1,34 @@
+[
+ {
+  "instance": "bts4-cta",
+  "part": "cpu",
+  "k": 32,
+  "wall_s": 12.833,
+  "steps": 6025,
+  "lane_steps_per_s": 469.4997883903239
+ },
+ {
+  "instance": "hgms30",
+  "part": "cpu",
+  "k": 32,
+  "wall_s": 4.102,
+  "steps": 32102,
+  "lane_steps_per_s": 7826.18222768981
+ },
+ {
+  "instance": "fastxgemm-n3r23s5t6",
+  "part": "cpu",
+  "k": 32,
+  "wall_s": 4.72,
+  "steps": 32680,
+  "lane_steps_per_s": 6924.350777196566
+ },
+ {
+  "instance": "nag",
+  "part": "cpu",
+  "k": 32,
+  "wall_s": 0.113,
+  "steps": 32337,
+  "lane_steps_per_s": 286098.33317889646
+ }
+]

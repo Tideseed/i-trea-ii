@@ -1,0 +1,1199 @@
+[
+ {
+  "run": "nag__A5@d050sl1o3__s3002__180s__fb74a56416b3",
+  "req": 8,
+  "nbh": "N2a",
+  "origin": 6304,
+  "n_diff": 84,
+  "share": 0.5062500000000001,
+  "won": true,
+  "points": 4,
+  "tries": 20,
+  "solves": [
+   [
+    "Optimal",
+    6.669,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.035,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.027,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.028,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    4.083,
+    true,
+    1200.0
+   ],
+   [
+    "Optimal",
+    1.545,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.028,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    1.847,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.026,
+    false,
+    null
+   ]
+  ]
+ },
+ {
+  "run": "nag__A5@d050sl1o3__s3003__180s__b9ee27f2d806",
+  "req": 10,
+  "nbh": "N2b",
+  "origin": 4256,
+  "n_diff": 85,
+  "share": 0.5062500000000001,
+  "won": false,
+  "points": 3,
+  "tries": 20,
+  "solves": [
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.656,
+    true,
+    1200.0
+   ],
+   [
+    "Optimal",
+    5.276,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.459,
+    true,
+    1259.99874
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ]
+  ]
+ },
+ {
+  "run": "nag__A5@d050sl2o3__s3002__180s__d115cb5efd6e",
+  "req": 8,
+  "nbh": "N2a",
+  "origin": 6304,
+  "n_diff": 84,
+  "share": 0.5062500000000001,
+  "won": true,
+  "points": 5,
+  "tries": 20,
+  "solves": [
+   [
+    "Optimal",
+    6.638,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    9.956,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    4.076,
+    true,
+    1200.0
+   ],
+   [
+    "Optimal",
+    1.544,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.026,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    1.847,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ]
+  ]
+ },
+ {
+  "run": "nag__A5@d050sl2o3__s3003__180s__d0ae0233f9b3",
+  "req": 10,
+  "nbh": "N2b",
+  "origin": 4256,
+  "n_diff": 85,
+  "share": 0.5062500000000001,
+  "won": false,
+  "points": 3,
+  "tries": 20,
+  "solves": [
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.649,
+    true,
+    1200.0
+   ],
+   [
+    "Optimal",
+    5.273,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.033,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.464,
+    true,
+    1259.99874
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ]
+  ]
+ },
+ {
+  "run": "nag__A5@d050sl2o4__s3002__180s__573500c0cc29",
+  "req": 8,
+  "nbh": "N2a",
+  "origin": 6304,
+  "n_diff": 84,
+  "share": 0.5062500000000001,
+  "won": true,
+  "points": 5,
+  "tries": 20,
+  "solves": [
+   [
+    "Optimal",
+    6.645,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.03,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.027,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    9.95,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    4.089,
+    true,
+    1200.0
+   ],
+   [
+    "Optimal",
+    1.542,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.027,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    1.849,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.026,
+    false,
+    null
+   ]
+  ]
+ },
+ {
+  "run": "nag__A5@d050sl2o4__s3003__180s__87e6a541928f",
+  "req": 10,
+  "nbh": "N2b",
+  "origin": 4256,
+  "n_diff": 85,
+  "share": 0.5062500000000001,
+  "won": true,
+  "points": 3,
+  "tries": 20,
+  "solves": [
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.654,
+    true,
+    1200.0
+   ],
+   [
+    "Optimal",
+    5.278,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.462,
+    true,
+    1259.99874
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ]
+  ]
+ },
+ {
+  "run": "nag__A5@d050sl2o5__s3002__180s__b723f2a7eab0",
+  "req": 8,
+  "nbh": "N2a",
+  "origin": 6304,
+  "n_diff": 84,
+  "share": 0.5062500000000001,
+  "won": false,
+  "points": 5,
+  "tries": 20,
+  "solves": [
+   [
+    "Optimal",
+    6.641,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.026,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    9.97,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    4.086,
+    true,
+    1200.0
+   ],
+   [
+    "Optimal",
+    1.542,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.027,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    1.851,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.026,
+    false,
+    null
+   ]
+  ]
+ },
+ {
+  "run": "nag__A5@d050sl2o5__s3002__180s__b723f2a7eab0",
+  "req": 10,
+  "nbh": "N2b",
+  "origin": 4224,
+  "n_diff": 85,
+  "share": 0.5062500000000001,
+  "won": false,
+  "points": 3,
+  "tries": 20,
+  "solves": [
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.653,
+    true,
+    1200.0
+   ],
+   [
+    "Optimal",
+    5.276,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.027,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.473,
+    true,
+    1259.99874
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ]
+  ]
+ },
+ {
+  "run": "nag__A5@d050sl2o5__s3003__180s__67cc0e9a8f2a",
+  "req": 10,
+  "nbh": "N2b",
+  "origin": 4256,
+  "n_diff": 85,
+  "share": 0.5062500000000001,
+  "won": false,
+  "points": 3,
+  "tries": 20,
+  "solves": [
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.652,
+    true,
+    1200.0
+   ],
+   [
+    "Optimal",
+    5.274,
+    true,
+    1200.0
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.021,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.023,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.025,
+    false,
+    null
+   ],
+   [
+    "Optimal",
+    6.466,
+    true,
+    1259.99874
+   ],
+   [
+    "Time limit reached",
+    10.022,
+    false,
+    null
+   ],
+   [
+    "Time limit reached",
+    10.024,
+    false,
+    null
+   ]
+  ]
+ }
+]

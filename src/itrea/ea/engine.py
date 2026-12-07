@@ -224,6 +224,30 @@ counter, no event, no extra random number; the start-up record says `lp_decode.s
     (`lpd_failed`, `lp_decode` event "failed", the error); the EA never waits on it (the worker is signalled, not
     joined). `finish` reads a reply waiting at the end and then stops it (`run`'s finally stops it after an
     exception); a request still outstanding then counts as `lpd_lost` (usually one at the deadline).
+Sub-MIP worker (`repair.submip: on`, D-048 N phase B, `ea.submip`; A5 only — the configuration refuses it with
+`exchange.from_cuopt`; off: no worker, counter, event, field or draw).
+  - prepare: the instance file is required (the worker reads it); the start-up record's `submip` block; `plan_memory`
+    counts `submip_workers` more pending rows (one point per reply).
+  - begin (t0): `submip_workers` `SubMIPWorker` processes start (niced by `ea.submip.NICE`, the EA's cores), the
+    `smip_*` counters, the planner (`ea.submip.Planner`) and a draw stream of its own (`[seed, 0x5B31]`; never
+    `rng_host` / `rng_dev`).
+  - every generation: the workers are polled just before `_with_pending` (a reply read there joins this candidate
+    set) and after `_after_survival` (the "tick"; a reply read there joins the next one); at the tick every idle
+    worker gets one request once an incumbent exists: the EA's incumbent `best_x`, the planner's next spec (N1 with
+    the root-LP point `lp_x`; N2 with a partner: (a) a Rank 1 member with another integer assignment, drawn, or (b)
+    the Rank 0 member with the lowest (V, key) among those with a key better than the incumbent and V at or below
+    Rank 0's median, with another integer assignment; a / b alternate, each falling back to the other).
+  - a reply: the planner adapts; a point (rounded, clipped) joins the pending path as a one-row `_Batch` (src
+    "submip", never repaired, origin ORIGIN_LP_DECODE — all 16 origin bits are in use —, strategy drawn from the
+    sub-MIP stream); it is checked in float64 on the host: `better` = it passes the check and its key beats the
+    incumbent's key at send time by REL (1e-6) relative. One `submip` trace event per reply (and at "ready",
+    "failed", "dropped"). Counters: `smip_requests`, `smip_replies`, `smip_points`, `smip_better`, `smip_proved_none`,
+    `smip_time_limit`, `smip_after_deadline`, `smip_incumbents` (an EA incumbent made from a sub-MIP copy, by id),
+    `smip_lost`, `smip_dropped`, `smip_failed`, and per neighbourhood (N1, N2a, N2b, N3, N4) `smip_by_nbh_*`
+    (requests), `smip_better_*`, `smip_incumbents_*`. The genealogy's `lpd_src` column (written when the LP decode
+    or the sub-MIP is on) holds -(1 + code) for a sub-MIP copy (`ea.submip.NBH_CODES`).
+  - finish reads a waiting reply, counts a still-pending point as dropped, then stops the workers (`run`'s finally
+    stops them after an exception); a request still outstanding is `smip_lost`. The summary's `submip` block.
 GPU back-off (`backoff.enabled`, `BackoffCfg`, `ea.backoff`, D-018; off by default, and inert unless
 `exchange.from_cuopt` — arm A9 —, so A3 / A3x and every other arm run exactly as without it: no argument reaches a
 local-search call, no event, no field). Only the EA's GPU DUTY changes; every generation and every exchange tick still
@@ -342,6 +366,7 @@ from itrea.ea.backoff import Backoff, gap_unit
 from itrea.ea.backoff import describe as backoff_describe
 from itrea.ea.elite import clearing_pick, elite_spread, min_diff_auto
 from itrea.ea import lp_decode as lpdec
+from itrea.ea import submip as smipm
 from itrea.ea.ranks import Survival, rank1_cap, three_rank_survival
 from itrea.ea.repair import LocalSearch
 from itrea.ea.repair_clock import RepairClock
@@ -387,7 +412,8 @@ def transient_budgets(cfg: EAConfig) -> dict:
     """Byte budgets of the chunked phases (evaluation, local search, operators); they never run at the same time."""
     lim = int(cfg.gpu_mem_gb * 1024 ** 3)
     b = int(min(1 << 30, max(32 << 20, lim // 8)))
-    return dict(evaluate=b, local_search=b, operators=b)
+    ls = int(lim * cfg.repair.ls_mem_frac) if cfg.repair.ls_mem_frac > 0 else b     # D-048 R5
+    return dict(evaluate=b, local_search=max(b, ls), operators=b)
 
 
 def _offspring(cfg: EAConfig, P: int) -> int:
@@ -418,6 +444,7 @@ def plan_memory(prob: Problem, cfg: EAConfig, gene_dtype: np.dtype) -> MemoryPla
     # module docstring "LP decode"), only where it can act
     K_lpd = (int(cfg.repair.lp_decode_per_gen)
              if cfg.repair.continuous == "lp_decode" and lpdec.active_columns(prob).size else 0)
+    K_lpd += int(cfg.repair.submip_workers) if cfg.repair.submip == "on" else 0   # one sub-MIP point per worker
 
     def terms(P: int) -> dict:
         O = _offspring(cfg, P)
@@ -662,6 +689,7 @@ class _Batch:
     src_kinds: np.ndarray | None = None  # (k,) LP decode copies: the kind of each copy's source (KIND_F / KIND_I)
     src_gains: np.ndarray | None = None  # (k,) LP decode copies: (key_src - key) / max(1, |key_src|), float64 keys
     lpd_meta: dict | None = None         # LP decode batch: the reply's req, read site and gen_enters
+    smip_meta: dict | None = None        # sub-MIP point: the reply's req and neighbourhood label
 
 
 LPD_COUNTERS = ("lpd_offers", "lpd_rows_offered", "lpd_rows_F", "lpd_rows_I", "lpd_busy", "lpd_skip_pending",
@@ -675,6 +703,23 @@ LPD_GEN_FIELDS = ("lpd_offers", "lpd_skip_pending", "lpd_solved", "lpd_kept", "l
                   "lpd_entered_I", "lpd_incumbents", "lpd_incumbents_F", "lpd_incumbents_I", "lpd_posts")
 
 
+_SMIP_NBH = ("N1", "N2a", "N2b", "N3", "N4")
+SMIP_COUNTERS = ("smip_requests", "smip_replies", "smip_points", "smip_better", "smip_proved_none", "smip_time_limit",
+                 "smip_after_deadline", "smip_incumbents", "smip_lost", "smip_dropped", "smip_failed",
+                 *(f"smip_by_nbh_{nb}" for nb in _SMIP_NBH), *(f"smip_better_{nb}" for nb in _SMIP_NBH),
+                 *(f"smip_incumbents_{nb}" for nb in _SMIP_NBH))
+# the counters every `gen` event carries with repair.submip on (cumulative)
+SMIP_GEN_FIELDS = ("smip_requests", "smip_replies", "smip_better", "smip_incumbents")
+
+
+def _submip_worker_for(eng: "Engine") -> smipm.SubMIPWorker:
+    """A sub-MIP worker of a run (`repair.submip: on`): the instance file, the model digest, T, the deadline."""
+    from itrea.paths import resolve
+    prob = eng.prob
+    return smipm.SubMIPWorker(resolve(str(prob.path)), lpdec.model_digest(prob.names, prob.isint),
+                              eng.cfg.repair.submip_time_limit, eng.deadline)
+
+
 def _lp_decoder_for(eng: "Engine") -> lpdec.LPDecoder:
     """The LP decode worker of a run (`repair.continuous: lp_decode`): the instance file, the model digest, the
     configured limits, the deadline t0 + budget."""
@@ -682,7 +727,8 @@ def _lp_decoder_for(eng: "Engine") -> lpdec.LPDecoder:
     rp, prob = eng.cfg.repair, eng.prob
     return lpdec.LPDecoder(resolve(str(prob.path)), lpdec.model_digest(prob.names, prob.isint), eng.lpd_int_dtype,
                            rp.lp_decode_per_gen, rp.lp_time_limit, rp.lp_decode_cold_limit, eng.cfg.ranks.feas_tol,
-                           eng.deadline, nice=rp.lp_decode_nice)
+                           eng.deadline, nice=rp.lp_decode_nice,
+                           hooks={"cold_escalate": True} if rp.lp_decode_cold == "escalate" else None)
 
 
 def _is_solver_find(bits: int) -> bool:
@@ -743,7 +789,7 @@ def renice_threads(value: int, task_dir: str | os.PathLike = "/proc/self/task") 
 class Engine:
     def __init__(self, prob: Problem, cfg: EAConfig, seed: int, mailbox=None, trace=None, *,
                  backend: Backend | None = None, allow_cpu_fallback: bool = False, warmup: bool = True,
-                 decoder_factory=None, lpd_warm_rows: int = 0):
+                 decoder_factory=None, lpd_warm_rows: int = 0, submip_factory=None):
         """mailbox: a file `Mailbox` or `RedisMailbox` (or None: no exchange, no stop file). backend: an existing
         backend to use (the warm-up passes its own); otherwise `prepare()` creates it from `cfg.backend`.
         decoder_factory: `factory(engine) -> decoder` for `repair.continuous: lp_decode` (tests and the warm-up's
@@ -768,6 +814,9 @@ class Engine:
         self.lpd_warm_rows = int(lpd_warm_rows)
         self.lpd = None                          # the LP decode worker (repair.continuous: lp_decode; made in begin)
         self.lpd_on = False
+        self.submip_factory = submip_factory     # `factory(engine) -> worker` for repair.submip (tests); None = process
+        self.smip: list = []                     # the sub-MIP workers (repair.submip: on; made in begin)
+        self.smip_on = False
         self.bo: Backoff | None = None           # the GPU back-off (backoff.enabled and exchange.from_cuopt; in begin)
         self._bo_sleeping = False                # True during a between-generation pause (`_lps_use` waits)
         self.cuda_rec: dict | None = None        # host.cuda_sched: the driver-API record (prepare)
@@ -878,6 +927,7 @@ class Engine:
         t = time.monotonic()
         rp = cfg.repair
         self._lpd_prepare(rec)
+        self._smip_prepare(rec)
         if cfg.seeding.lp_source == "highs_async":
             from itrea.paths import resolve
             if not resolve(str(prob.path)).is_file():
@@ -970,6 +1020,7 @@ class Engine:
                 "seeding.lp_source": "solver", "seeding.random": 0.5, "seeding.lp_rounding": 0.5,
                 "backoff.enabled": False,                       # never pace (sleep) before the clock
                 "host.nice_after_lp_spawn": 0,                  # no LP worker in the warm-up, and no renice before t0
+                "repair.submip": "off",                         # no sub-MIP worker (the synthetic problem has no file)
                 "crossover.pc": 1.0,
                 "crossover.weights": {"agreement": 1.0, "uniform": 1.0, "block": 1.0, "k_point": 1.0},
                 "mutation.weights": {k: 1.0 for k in ("flip", "step", "reset", "toward_lp", "violation_guided",
@@ -1196,6 +1247,8 @@ class Engine:
                 self.lp_worker.stop()
             if self.lpd is not None and not done:        # an exception: stop the LP decode worker here; otherwise
                 self._lpd_stop()                         # finish() reads its last waiting reply first, then stops it
+            if self.smip_on and not done:                # the same for the sub-MIP workers
+                self._smip_stop()
         return self.finish()
 
     def request_stop(self, reason: str = "sigterm") -> None:
@@ -1232,6 +1285,7 @@ class Engine:
         self.from_solver = bool(mb is not None and ex.enabled and ex.from_solver)
         self.to_solver = bool(mb is not None and ex.enabled and ex.to_solver)
         self.from_cuopt = bool(mb is not None and ex.enabled and ex.from_cuopt)     # arm A9 (module docstring)
+        self.to_cuopt = bool(self.from_cuopt and ex.to_cuopt)                       # arm A10 (D-041): EA -> cuOpt
         self.inc_solver = math.inf               # solver incumbent (key) known to the EA: posts must beat it
         self.inc_cuopt = math.inf                # cuOpt's incumbent (key); stays +inf unless from_cuopt
         self.inc_external = math.inf             # min(inc_solver, inc_cuopt): the external incumbent
@@ -1253,6 +1307,7 @@ class Engine:
         self._next_stop_poll = -math.inf
         self.max_gen_s = 0.0
         self.since_best = 0
+        self._sf_zero, self._sf_skip, self._sf_trial = 0, 0, False     # D-048 R3a shortfall back-off state
         self.cutoff: float | None = None
         self.r1_ids: set[int] = set()
         self.checked: dict[int, tuple[bool, float]] = {}
@@ -1286,6 +1341,9 @@ class Engine:
                                           "cuopt_injected_infeasible", "cuopt_injected_dup", "cuopt_info_msgs",
                                           "cuopt_incumbents", "cuopt_posts", "cuopt_rows_accepted",
                                           "cuopt_rows_rejected")})
+        if self.to_cuopt:
+            self.c.update(cuopt_offers=0)
+            self.cuopt_offered: dict[int, str] = {}      # seq -> vector hash (D-041 attribution)
         S = self.S
         self.sc: dict[str, np.ndarray] = {k: np.zeros(S, np.int64) for k in (
             "children", "best_events", "incumbents", "best_events_solver", "incumbents_solver", "repaired",
@@ -1312,6 +1370,7 @@ class Engine:
                 self.host_renice = dict(renice_threads(cfg.host.nice_after_lp_spawn), t=self.trace.now())
                 self.trace.event("host", what="renice", **self.host_renice)
         self._lpd_begin()                        # repair.continuous: lp_decode, an instance it can act on
+        self._smip_begin()                       # repair.submip: on
         # GPU back-off (module docstring): only beside cuOpt; phase Y from t0, so it paces the initial repair too
         self.bo = Backoff(cfg.backoff, self.t0) if (cfg.backoff.enabled and self.from_cuopt) else None
         self._bo_sleeping = False
@@ -1330,6 +1389,8 @@ class Engine:
             self._rc_gen_start()
             self._rc_decide(False)
         # ------------------------------------------------------------------------- initial population
+        if self.bo is not None and self.bo.hold:             # D-041: no GPU work at all before the hold's release
+            self._bo_hold_wait()
         with self.phase("seed"):
             X, origin = seed_population(bk, self.dp, self.P, cfg.seeding, self.rng_dev, self.rng_host,
                                         gene_dtype=self.gene_dtype.name, mem_budget_bytes=self.budgets["operators"])
@@ -1348,6 +1409,8 @@ class Engine:
                               np.full((k, 2), -1, np.int64), origin, 0, strat=strat0)
         meta = dict(rank_pa=np.full(k, -1, np.int8), rank_pb=np.full(k, -1, np.int8), t_first=np.full(k, now))
         self._exchange_in(force=True)
+        if cfg.seeding.warm_start:
+            self._warm_start(cfg.seeding.warm_start)
         cand, meta = self._with_pending(pop0, meta)
         with self.phase("survival"):
             self._survive(cand, 0, meta)
@@ -1443,12 +1506,16 @@ class Engine:
         del children, C
         if self.lpd is not None:                             # LP decode: a reply that came during this generation
             self._lpd_poll(site="candidates")                # joins this candidate set (module docstring)
+        if self.smip_on:                                     # sub-MIP: a reply waiting now joins this candidate set
+            self._smip_poll(site="candidates")
         cand, meta = self._with_pending(cand, meta)
         with self.phase("survival"):
             self._survive(cand, Np, meta)
         if self.lpd is not None:                             # LP decode: poll, then one batch (module docstring)
             self._lpd_tick(cand)
         self._after_survival()
+        if self.smip_on:                                     # sub-MIP: poll, then requests to idle workers
+            self._smip_tick()
         self._rc_end()
         if self.gen % cfg.log_every == 0:
             self._gen_record()
@@ -1638,6 +1705,8 @@ class Engine:
     def _rc_own_feasible(self) -> bool:
         """The repair clock's phase test: a feasible member that is not an unchanged solver solution (origin INJECTED
         and no other bit, `_is_solver_find`), so an injected solver row alone does not end the pre-feasible phase."""
+        if self.cfg.repair_clock.warm_post and self.c.get("warm_rows"):   # D-048 R4b: warm rows start the post phase
+            return bool(self.h_feas.any())
         o = self.pop.origin
         solver = ((o & np.uint16(ORIGIN_INJECTED)) != 0) & ((o & _GENE_BITS_EA) == 0)
         return bool((self.h_feas & ~solver).any())
@@ -1744,9 +1813,12 @@ class Engine:
         self._bo_sleeping = True
         try:
             with self.phase("paused"):
+                held = bo.hold and bo.phase == "H"
                 while True:
                     now = time.monotonic()
                     if now >= end or bo.duty >= 1.0 or self._should_stop():
+                        break
+                    if held and bo.phase != "H":         # D-041: the hold was released (tick / peek): wake at once
                         break
                     if now >= self.next_poll:            # the exchange keeps ticking during the pause
                         inc0 = self.inc_external
@@ -1770,6 +1842,18 @@ class Engine:
         finally:
             self._bo_sleeping = False
 
+    def _bo_hold_wait(self) -> None:
+        """D-041 (hold): before the initial population — sleep in slices, peeking cuOpt's info channel, until the
+        release (a partner incumbent, or hold_s) or the stop. No exchange tick: there is no population yet."""
+        bo = self.bo
+        with self.phase("paused"):
+            while bo.phase == "H" and not self._should_stop():
+                now = time.monotonic()
+                self._bo_log(bo.update(now))
+                if bo.phase != "H" or self._bo_peek(now) or now >= self.deadline:
+                    break
+                self._bo_sleep(min(self.cfg.backoff.slice_s, max(bo.sleep_due(now), 1e-3)), "gen")
+
     def _bo_pace(self) -> float:
         """Pace point 2, inside a repair call (module docstring): the bucket's sleep after a sync, in slices with the
         stop poll, and the phase-Y peek; no exchange tick. Returns the seconds slept (the call subtracts them)."""
@@ -1784,9 +1868,12 @@ class Engine:
         now = time.monotonic()
         end = min(now + bo.sleep_due(now), self.deadline)
         slept = 0.0
+        held = bo.hold and bo.phase == "H"
         while True:
             now = time.monotonic()
             if now >= end or bo.duty >= 1.0 or self._should_stop():
+                break
+            if held and bo.phase != "H":                 # D-041: released
                 break
             if bo.in_phase_y and self._bo_peek(now):
                 break
@@ -1884,6 +1971,9 @@ class Engine:
                 self.cuopt_ids.update(int(i) for i in ids)
             if b.src_ids is not None:                        # LP decode copies: id -> its source's id and kind
                 self._lpd_entering(ids, b.src_ids, b.src_kinds, b.src_gains)
+            if b.smip_meta is not None:                      # a sub-MIP point: id -> its neighbourhood
+                for i_new in ids:
+                    self.smip_nbh_of[int(i_new)] = b.smip_meta["nbh"]
             parts.append(self._make_pop(X, ev, np.full(k, NO_RANK, np.int8), ids,
                                         np.full((k, 2), -1, np.int64), b.origin, self.gen, b.anc_rank, b.anc_ops,
                                         strat=b.strat))
@@ -1929,6 +2019,14 @@ class Engine:
         if self.dp_alt is not None and not hf.any() and not math.isfinite(self.inc_external):
             with self.phase("evaluate"):                     # feasibility phase only: V on the second row scale
                 viol_alt = bk.asnumpy(self._evaluate_on(self.dp_alt, cand.X).viol)
+        int_key = None
+        if self.cfg.ranks.rank1_distinct == "integer_part" and self.dp.ints.size:     # D-048 R7: integer-part hash
+            if getattr(self, "_r7_w", None) is None:
+                rw = np.random.default_rng([self.seed, 0x7A17]).standard_normal((int(self.dp.ints.size), 2))
+                self._r7_w = bk.xp.asarray(rw)
+            Xi = bk.xp.rint(cand.X[:, self.dp.ints].astype(bk.xp.float64))
+            hh = bk.asnumpy(Xi @ self._r7_w)
+            int_key = np.round(hh[:, 0], 6) + 1j * np.round(hh[:, 1], 6)
         pick = None
         pick_stats: dict = {}
         if self.r1_k is not None:                            # D-016: clearing over this candidate set's vectors
@@ -1940,7 +2038,8 @@ class Engine:
             pick_stats.clear()                               # a round with no feasible candidate leaves it empty
             surv = three_rank_survival(hk, hv, hf, self.P, self.rk_eff, inc_external=self.inc_external,
                                        dual_bound=self.dual_key, rng=self.rng_host, dup=dup, ids=cand.ids,
-                                       is_new=is_new, prev_r1=prev_r1, viol_alt=viol_alt, rank1_pick=pick)
+                                       is_new=is_new, prev_r1=prev_r1, viol_alt=viol_alt, rank1_pick=pick,
+                                       int_key=int_key)
             r1 = surv.idx[surv.rank == R1]
             failed = [int(i) for i in r1 if int(cand.ids[i]) not in self.r1_ids
                       and not self._check_candidate(cand, int(i))[0]]
@@ -1994,10 +2093,23 @@ class Engine:
             self._rc_cf = False                              # these repair calls depend on the earlier ones
         surv = self.last_surv
         if surv is not None and self.pop.size < self.P:
-            k = self.P - self.pop.size
-            with self.phase("immigrants"):
-                Xn, on, sn = self._immigrants(k, lp_share=self.cfg.seeding.lp_rounding)
-                self._admit(Xn, on, replace=None, strat=sn)
+            if self.cfg.seeding.shortfall_backoff and self._sf_skip > 0:     # D-048 R3a: the fill cannot work here
+                self._sf_skip -= 1
+                self.c["shortfall_skipped"] = self.c.get("shortfall_skipped", 0) + 1
+                if self._sf_skip == 0:
+                    self._sf_trial = True
+            else:
+                k = self.P - self.pop.size
+                with self.phase("immigrants"):
+                    Xn, on, sn = self._immigrants(k, lp_share=self.cfg.seeding.lp_rounding)
+                    got = self._admit(Xn, on, replace=None, strat=sn)
+                if self.cfg.seeding.shortfall_backoff:
+                    if got > 0:
+                        self._sf_zero, self._sf_trial = 0, False
+                    else:
+                        self._sf_zero += 1
+                        if self._sf_trial or self._sf_zero >= 3:
+                            self._sf_skip, self._sf_zero, self._sf_trial = 10, 0, False
         with self.phase("incumbent"):
             self._update_incumbent()
         self._stagnation()
@@ -2113,6 +2225,10 @@ class Engine:
             lpd_k = "F" if self.lpd_kind_of.get(iid) == lpdec.KIND_F else "I"
             self.c["lpd_incumbents"] += 1
             self.c[f"lpd_incumbents_{lpd_k}"] += 1
+        if self.smip_on and iid in self.smip_nbh_of:         # sub-MIP: by membership (origin bits are OR-merged)
+            nb = self.smip_nbh_of[iid]
+            self.c["smip_incumbents"] += 1
+            self.c[f"smip_incumbents_{nb}"] += 1
         if self.strat_on:                                    # a solver find is not the strategy's (module docstring)
             ext = src in ("solver", "cuopt")
             self.sc["incumbents_solver" if ext else "incumbents"][int(pop.strat[i])] += 1
@@ -2128,6 +2244,21 @@ class Engine:
                 if lpd_copy:
                     self.c["lpd_posts"] += 1
                     self.c[f"lpd_posts_{lpd_k}"] += 1
+        if self.to_cuopt and src != "cuopt":                 # A10 (D-041): never echo an unchanged cuOpt vector
+            self._offer_cuopt(x, obj, key, bits, iid)
+
+    def _offer_cuopt(self, x: np.ndarray, obj: float, key: float, bits: int, iid: int) -> int | None:
+        """D-041 slice 1: post the EA's new incumbent to cuOpt when it beats cuOpt's incumbent known to the EA by
+        `post_min_gain` (relative, as for the solver); cuOpt without an incumbent counts as +inf (always offered)."""
+        ref = self.inc_cuopt
+        gain = (ref - key) / max(1.0, abs(ref)) if math.isfinite(ref) else math.inf
+        if not gain > self.cfg.exchange.post_min_gain:
+            return None
+        seq = int(self.mailbox.to_cuopt.post(x[None, :], np.array([obj]), origin=np.array([bits], np.int64)))
+        self.cuopt_offered[seq] = vector_hash(x).hex()       # str: the trace is JSON (review B1); canonical order —
+        self.c["cuopt_offers"] += 1                         # attribution joins on seq, not on this hash
+        self.trace.event("offer_cuopt", seq=seq, obj=float(obj), gain=gain, id=int(iid), hash=self.cuopt_offered[seq])
+        return seq
 
     def _best_event(self, i: int, feasible: bool, obj: float) -> None:
         pop = self.pop
@@ -2442,6 +2573,41 @@ class Engine:
         Xd = self.bk.xp.asarray(Y).astype(self.gene_dtype)
         self.pending.append(_Batch(Xd, np.full(take.size, ORIGIN_INJECTED, np.uint16), repair=False, src=src,
                                    t=self.trace.now(), strat=self._random_strategies(int(take.size))))
+
+    def _warm_start(self, path: str) -> None:
+        """D-044: one solution from a `<role>.sol.json.gz` ({name: value}, nonzeros; e.g. cuOpt alone's checked incumbent
+        of a finished run) joins the first candidate set like an injected solver row (never repaired; survival
+        decides). Names missing from the problem count as 0; unknown names are counted and ignored."""
+        import gzip
+        import json as _json
+        from pathlib import Path as _Path
+
+        from itrea import paths as _paths
+        prob = self.prob
+        fp = _Path(path)
+        if not fp.is_absolute():
+            fp = _paths.ROOT / fp                    # job overrides carry repository-relative paths
+        data = _json.loads(gzip.open(fp, "rt").read())
+        rows = data if isinstance(data, list) else [data]    # D-045 F5: a list = several solutions ({name: value} each)
+        index = {nm: j for j, nm in enumerate(prob.names)}
+        y = np.zeros((len(rows), len(prob.names)), dtype=np.float64)
+        unknown = 0
+        for r, vals in enumerate(rows):
+            for nm, v in vals.items():
+                j = index.get(nm)
+                if j is None:
+                    unknown += 1
+                else:
+                    y[r, j] = float(v)
+        if prob.ints.size:
+            y[:, prob.ints] = np.round(y[:, prob.ints])
+        y = np.clip(y, prob.lb, prob.ub)
+        k = int(y.shape[0])
+        self.c["warm_rows"] = k
+        self.trace.event("warm_start", path=str(path), rows=k, n_values=sum(len(v) for v in rows), unknown=int(unknown))
+        Xd = self.bk.xp.asarray(y).astype(self.gene_dtype)
+        self.pending.append(_Batch(Xd, np.full(k, ORIGIN_INJECTED, np.uint16), repair=False, src="warm",
+                                   t=self.trace.now(), strat=self._random_strategies(k)))
 
     def _lps_receive(self, msg) -> None:
         """New points of the LP stream (ids above the last seen): round each to the nearest integer point, evaluate
@@ -3061,6 +3227,232 @@ class Engine:
             out[f"gain_{nm}_entered_n"] = len(g)
         return out
 
+    # ------------------------------------------------------------------------------------------------ sub-MIP
+    def _smip_prepare(self, rec: dict) -> None:
+        """repair.submip: on (module docstring "Sub-MIP worker"): the instance file is required; the start-up record."""
+        rp = self.cfg.repair
+        self.smip_on = rp.submip == "on"
+        if not self.smip_on:
+            return
+        if self.submip_factory is None:
+            from itrea.paths import resolve
+            if not resolve(str(self.prob.path)).is_file():
+                raise ValueError("repair.submip='on' needs the instance file (the sub-MIP worker reads it)")
+        rec["submip"] = dict(state="configured", time_limit=float(rp.submip_time_limit),
+                             free_share=float(rp.submip_free_share), workers=int(rp.submip_workers),
+                             constants=smipm.constants())
+
+    def _smip_begin(self) -> None:
+        """At t0: counters, the planner, the sub-MIP draw stream and the workers."""
+        self.smip = []
+        if not self.smip_on:
+            return
+        rp, prob = self.cfg.repair, self.prob
+        self.c.update({k: 0 for k in SMIP_COUNTERS})
+        isint = np.asarray(prob.isint, bool)
+        has_bin = bool(np.any(isint & (np.asarray(prob.lb) == 0) & (np.asarray(prob.ub) == 1)))
+        self.smip_planner = smipm.Planner(rp.submip_time_limit, rp.submip_free_share, has_bin,
+                                         seed_offset=rp.submip_seed_offset,
+                                         n2_slices=rp.submip_n2_slices)
+        self.smip_rng = np.random.default_rng([self.seed, 0x5B31])
+        self.smip_req = 0
+        self.smip_out: dict[int, dict] = {}          # req -> what was sent (worker, spec, incumbent key, gen, t)
+        self.smip_nbh_of: dict[int, str] = {}        # id of a sub-MIP point that joined a candidate set -> label
+        self.smip_n2_turn = 0
+        self.smip_last_partner: dict | None = None   # D-048 phase C: set by _smip_partner, read by the next request
+        self.smip_host_s = 0.0
+        self.smip_ready: list = [None] * int(rp.submip_workers)
+        self.smip_failed_w = [False] * int(rp.submip_workers)
+        self.smip_errors: list = [None] * int(rp.submip_workers)
+        self.smip_stats: list = [None] * int(rp.submip_workers)
+        self.smip_state_at_stop: list | None = None
+        self.smip_stopped = False
+        self.smip_best: dict | None = None           # the best checked point a reply carried (key, nbh, t)
+        factory = self.submip_factory if self.submip_factory is not None else _submip_worker_for
+        for _ in range(int(rp.submip_workers)):
+            self.smip.append(factory(self).start())
+
+    def _smip_partner(self):
+        """N2's partner (module docstring): (vector, "a" | "b") or None. Pulls at most Rank 1's rows to the host."""
+        prob, pop, bk = self.prob, self.pop, self.bk
+        if self.best_x is None or pop is None or pop.size == 0:
+            return None
+        ints = np.asarray(prob.ints)
+        if ints.size == 0:
+            return None
+        xi = np.rint(self.best_x[ints])
+        order = ("a", "b") if self.smip_n2_turn % 2 == 0 else ("b", "a")
+        self.smip_n2_turn += 1
+        for tag in order:
+            if tag == "a":
+                rows = np.flatnonzero(pop.rank == R1)
+                if rows.size == 0:
+                    continue
+                X = bk.asnumpy(pop.X[bk.xp.asarray(rows)]).astype(np.float64)
+                diff = np.flatnonzero(np.any(np.rint(X[:, ints]) != xi, axis=1))
+                if diff.size == 0:
+                    continue
+                j = int(diff[self.smip_rng.integers(diff.size)])
+                self._smip_note_partner(int(rows[j]), X[j], xi, ints)
+                return X[j], "a"
+            r0 = np.flatnonzero(pop.rank == R0)
+            if r0.size == 0 or not math.isfinite(self.best_key):
+                continue
+            v, k = self.h_viol[r0], self.h_key[r0]
+            tol = self.cfg.ranks.imp_tol * max(1.0, abs(self.best_key))
+            ok = r0[(k < self.best_key - tol) & (v <= np.median(v)) & np.isfinite(v)]
+            if ok.size == 0:
+                continue
+            for i in ok[np.lexsort((self.h_key[ok], self.h_viol[ok]))][:8]:
+                x = bk.asnumpy(pop.X[int(i)]).astype(np.float64)
+                if np.any(np.rint(x[ints]) != xi):
+                    self._smip_note_partner(int(i), x, xi, ints)
+                    return x, "b"
+        return None
+
+    def _smip_note_partner(self, i: int, x: np.ndarray, xi: np.ndarray, ints: np.ndarray) -> None:
+        """D-048 phase C: what the N2 partner is (population id, origin bits, rank, key, violation, |difference set|)."""
+        pop = self.pop
+
+        def num(v):
+            v = float(v)
+            return v if math.isfinite(v) else None
+        self.smip_last_partner = dict(id=int(pop.ids[i]), origin=int(pop.origin[i]), rank=int(pop.rank[i]),
+                                      key=num(self.h_key[i]), V=num(self.h_viol[i]),
+                                      n_diff=int(np.count_nonzero(np.rint(x[ints]) != xi)))
+        d = ints[np.rint(x[ints]) != xi]
+        if d.size <= 600:                                     # D-050: the difference set, for a CPU replay
+            self.smip_last_partner["diff_idx"] = [int(v) for v in d]
+
+    def _smip_tick(self) -> None:
+        """After the survival: poll the workers, then one request to every idle worker (module docstring)."""
+        t = time.perf_counter()
+        self._smip_poll(site="tick")
+        if any(b.src == "submip" for b in self.pending):     # review M1: its point enters next; do not re-send the old one
+            return
+        if self.best_x is not None:
+            for wi, w in enumerate(self.smip):
+                if self.smip_failed_w[wi] or w.state != "idle":
+                    continue
+                self.smip_planner.recenter(self.best_key)
+                got = self.smip_planner.next(self.lp_x is not None, self._smip_partner)
+                if got is None:                              # the whole model was searched under this incumbent
+                    break
+                spec, aux = got
+                partner_info = self.smip_last_partner if spec.get("kind") == "N2" else None
+                self.smip_last_partner = None
+                if isinstance(aux, str):                     # "lp": N1's root-LP point
+                    aux = self.lp_x
+                self.smip_req += 1
+                req = self.smip_req
+                if w.offer(req, self.best_x, spec, aux):
+                    nb = smipm.nbh_label(spec)
+                    self.smip_out[req] = dict(worker=wi, spec=spec, nbh=nb, inc_key=float(self.best_key),
+                                              gen=self.gen, t=self.trace.now(), partner_info=partner_info)
+                    self.c["smip_requests"] += 1
+                    self.c[f"smip_by_nbh_{nb}"] += 1
+                elif w.state == "failed":
+                    self._smip_fail(wi, getattr(w, "error", None) or "send failed")
+        self.smip_host_s += time.perf_counter() - t
+
+    def _smip_poll(self, site: str) -> None:
+        for wi, w in enumerate(self.smip):
+            if self.smip_failed_w[wi]:
+                continue
+            for msg in w.poll():
+                if msg[0] == "ready":
+                    self.smip_ready[wi] = {k: v for k, v in msg[1].items() if k not in ("t_sent", "t_read")}
+                    self.trace.event("submip", what="ready", worker=wi, ready_t=self.trace.now(),
+                                     **{k: msg[1].get(k) for k in ("pid", "read_s", "n_int", "n_bin", "nice", "cpus")})
+                elif msg[0] == "result":
+                    self._smip_result(wi, int(msg[1]), msg[2], site)
+                elif msg[0] == "failed":
+                    self._smip_fail(wi, str(msg[1]), msg[2] if len(msg) > 2 else "")
+
+    def _smip_result(self, wi: int, req: int, rep: dict, site: str) -> None:
+        info = self.smip_out.pop(req, None)
+        if info is None:
+            return
+        prob, rk = self.prob, self.cfg.ranks
+        spec, nb = info["spec"], info["nbh"]
+        self.smip_planner.update(spec, rep)
+        self.smip_stats[wi] = rep.get("stats")
+        self.c["smip_replies"] += 1
+        status = rep.get("status", "")
+        self.c["smip_proved_none"] += int(status == "Infeasible")
+        self.c["smip_time_limit"] += int(status == "Time limit reached")
+        self.c["smip_after_deadline"] += int(status == "after_deadline")
+        x = rep.get("x")
+        better, ok, key, obj = False, None, None, None
+        if rep.get("has_point") and x is not None:
+            x = np.asarray(x, np.float64)
+            if x.shape == (prob.n,) and np.all(np.isfinite(x)):
+                x = prob.round_integers(x)
+                res = prob.check(x, rk.feas_tol, rk.int_tol, rk.tol_mode)
+                ok, obj = bool(res.feasible), float(res.objective)
+                key = prob.key_of_objective(obj)
+                inc = info["inc_key"]
+                better = ok and key < inc - smipm.REL * max(1.0, abs(inc))
+                self.c["smip_points"] += 1
+                strat = (self.smip_rng.integers(self.S, size=1).astype(np.uint8) if self.strat_on
+                         else np.zeros(1, np.uint8))
+                Xd = self.bk.xp.asarray(x[None, :]).astype(self.gene_dtype)
+                self.pending.append(_Batch(Xd, np.full(1, ORIGIN_LP_DECODE, np.uint16), repair=False, src="submip",
+                                           t=self.trace.now(), strat=strat, smip_meta=dict(req=req, nbh=nb, site=site)))
+                if ok and (self.smip_best is None or key < self.smip_best["key"]):
+                    self.smip_best = dict(key=key, obj=obj, nbh=nb, t=self.trace.now(), req=req)
+        if better:
+            self.c["smip_better"] += 1
+            self.c[f"smip_better_{nb}"] += 1
+        sp = {k: spec[k] for k in ("share", "k", "partner", "slices") if k in spec}
+        sp.update({k: rep[k] for k in ("tries", "win_try") if k in rep})
+        self.trace.event("submip", what="result", req=req, worker=wi, nbh=nb, status=status,
+                         seconds=rep.get("seconds"), cpu=rep.get("cpu"), nodes=rep.get("nodes"),
+                         n_free=rep.get("n_free"), n_ints=rep.get("n_ints"), obj=obj, key=key, checked_ok=ok,
+                         better=bool(better), inc_key_sent=info["inc_key"], gen_sent=info["gen"], gen=self.gen,
+                         site=site, share_next=round(self.smip_planner.share, 6), partner_info=info.get("partner_info"),
+                         **sp)
+
+    def _smip_fail(self, wi: int, err: str, tb: str = "") -> None:
+        """A worker failed (digest mismatch, exception, death, a failed send): recorded, never retried, never waited."""
+        self.smip_failed_w[wi] = True
+        self.smip_errors[wi] = err
+        self.c["smip_failed"] += 1
+        for req in [r for r, inf in self.smip_out.items() if inf["worker"] == wi]:
+            self.smip_out.pop(req)
+            self.c["smip_lost"] += 1
+        self.trace.event("submip", what="failed", worker=wi, error=str(err)[:1000],
+                         traceback=(tb or "")[-4000:] or None)
+
+    def _smip_drop_pending(self) -> None:
+        for b in self.pending:
+            if b.src != "submip":
+                continue
+            self.c["smip_dropped"] += 1
+            m = b.smip_meta or {}
+            self.trace.event("submip", what="dropped", req=m.get("req"), nbh=m.get("nbh"), gen=self.gen)
+
+    def _smip_stop(self) -> None:
+        """Stop the workers (idempotent); an outstanding request is counted lost."""
+        if self.smip_stopped:
+            return
+        self.smip_state_at_stop = [w.state for w in self.smip]
+        for w in self.smip:
+            w.stop()
+        self.smip_stopped = True
+        self.c["smip_lost"] += len(self.smip_out)
+        self.smip_out.clear()
+
+    def _smip_summary(self) -> dict:
+        rp = self.cfg.repair
+        pl = self.smip_planner
+        return dict(states=self.smip_state_at_stop or [w.state for w in self.smip], errors=list(self.smip_errors),
+                    ready=list(self.smip_ready), pids=[getattr(w, "pid", None) for w in self.smip],
+                    worker=list(self.smip_stats), host_s=round(self.smip_host_s, 6), best=self.smip_best,
+                    share_final=round(pl.share, 6), share_log=list(pl.share_log),
+                    time_limit=float(rp.submip_time_limit), free_share=float(rp.submip_free_share),
+                    workers=int(rp.submip_workers), constants=smipm.constants())
+
     # ------------------------------------------------------------------------------------------------ records
     def _gen_record(self) -> None:
         surv = self.last_surv
@@ -3105,6 +3497,8 @@ class Engine:
             extra.update(lpd_state=self.lpd.state if self.lpd is not None else None,
                          **{k: self.c[k] for k in LPD_GEN_FIELDS}, lpd_host_s=round(self.lpd_host_s, 6),
                          lpd_host_s_max=round(self.lpd_host_s_max, 6), lpd_sync_s=round(self.lpd_sync_s, 6))
+        if self.smip_on:
+            extra.update({k: self.c[k] for k in SMIP_GEN_FIELDS}, smip_share=round(self.smip_planner.share, 6))
         self.trace.event(
             "gen", gen=self.gen, best_key=float(hk[hf].min()) if hf.any() else None,
             median_key=float(np.median(fin)) if fin.size else None, feas_share=float(hf.mean()) if hf.size else 0.0,
@@ -3131,6 +3525,10 @@ class Engine:
             self._lpd_poll(timed=False, site="finish", hold=False)   # decoded batch never enters now), then stop
             self._lpd_drop_pending()
             self._lpd_stop()
+        if self.smip_on:                                     # the same for the sub-MIP workers
+            self._smip_poll(site="finish")
+            self._smip_drop_pending()
+            self._smip_stop()
         if self.logged_gen != self.gen:
             self._gen_record()
         wall = time.monotonic() - self.wall_start
@@ -3178,6 +3576,8 @@ class Engine:
                        dual_key_cuopt=self.dual_key_cuopt, final_cuopt_pop=self._cuopt_members())
         if self.lpd_on:
             out["lp_decode"] = self._lpd_summary()
+        if self.smip_on:
+            out["submip"] = self._smip_summary()
         out["cpu_clock"] = self._cpu_clock(wall)
         out["phase_events_block"] = bool(self.phase.block)
         if self.cuda_rec is not None:
@@ -3224,8 +3624,11 @@ class Engine:
         if getattr(self, "from_cuopt", False):              # A9: the row entered as an injected cuOpt vector
             cu = getattr(self, "cuopt_ids", set())
             g["cuopt"] = np.isin(g["id"], np.fromiter(cu, np.int64, len(cu)))
-        if getattr(self, "lpd_on", False):                  # LP decode: the source of a decoded copy, else -1
-            src = getattr(self, "lpd_src_of", {})
+        if getattr(self, "lpd_on", False) or getattr(self, "smip_on", False):
+            # LP decode: the source of a decoded copy; sub-MIP: -(1 + its neighbourhood code); else -1
+            src = dict(getattr(self, "lpd_src_of", {}) if getattr(self, "lpd_on", False) else {})
+            for i, nb in getattr(self, "smip_nbh_of", {}).items():
+                src[int(i)] = -(1 + smipm.NBH_CODES[nb])
             g["lpd_src"] = np.array([src.get(int(i), -1) for i in g["id"]], dtype=np.int64)
         return g
 
@@ -3321,6 +3724,7 @@ class _WarmupMailbox:
                                           origin=np.array([ORIGIN_SOLVER], np.int64))])
         self.info_cuopt = _Info(dict(incumbent=obj0, dual_bound=obj0 - syn.sense * 50.0, status="solving",
                                      solver="cuopt"))
+        self.to_cuopt = _Chan()                  # D-041 (A10): the EA's offers to cuOpt are posted and dropped here
 
     def stopped(self) -> bool:
         return False
