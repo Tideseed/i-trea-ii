@@ -7,6 +7,7 @@ The aim: good feasible solutions sooner than SCIP alone or NVIDIA cuOpt alone, o
 > **Stopped 2026-12-07** — the search line stopped (Berk): the aim (D-043) is not shown reliably; no new runs, seeds or re-reads.
 > What helped a stalled cuOpt was a sub-MIP relay; the EA's own share holds on one instance (nag). Development results only. See D-051 (`vault/50-decisions/`) and the closing note (`vault/30-results/`).
 > The 'Next' and 'Running now' lines below are superseded.
+> Plain-language summary, with what worked and what still looks promising: [WHAT-WE-LEARNED.md](WHAT-WE-LEARNED.md).
 
 ## What this means for SCIP and cuOpt users
 

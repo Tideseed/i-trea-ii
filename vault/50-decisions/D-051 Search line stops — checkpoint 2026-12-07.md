@@ -32,3 +32,9 @@ every gain over cuOpt came from the sub-MIP relay, the EA's own share is about a
 - Closing note: `vault/30-results/2026-12-07 Closing note — what helped a stalled cuOpt and what did not.md`.
 - The W1 note and the `reports/` drafts stay unpublished (Berk: "we do not publish unless we could make i-trea-ii work").
 - Public repository, external notes (cuOpt callback request, start-vector tolerance): Berk's call, item by item.
+
+## Sealed (2026-12-13, Berk)
+"so let's seal this checkpoint without a blog post. we might return to it so let's not archive". No blog post (the draft
+in `reports/` stays as a record). The repositories stay active, not archived. Resuming means a new decision record that
+supersedes this one; the starting points are the closing note, D-048 phase B/C, D-050 and the 2026-12-13 journal entry
+(cuOpt 26.10's heuristics). cuOpt issues #2400 and #2401 stay open; replies are passed to Berk.
